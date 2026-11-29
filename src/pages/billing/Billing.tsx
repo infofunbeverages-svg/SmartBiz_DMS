@@ -43,6 +43,7 @@ const Billing: React.FC = () => {
   const [addQty, setAddQty] = useState('1');
   const [vat, setVat] = useState(false);
   const [vatRate, setVatRate] = useState('18');
+  const [companyVat, setCompanyVat] = useState<{ enabled: boolean; rate: number }>({ enabled: false, rate: 18 });
   const [method, setMethod] = useState<'CASH' | 'CREDIT' | 'CHEQUE'>('CASH');
   const [billDiscount, setBillDiscount] = useState('');
   const [billDiscPct, setBillDiscPct] = useState(false);
@@ -53,7 +54,7 @@ const Billing: React.FC = () => {
 
   const loadBase = useCallback(async () => {
     const [a, p, i] = await Promise.all([
-      supabase.from('agencies').select('id, name, order_type, track_stock, allow_out_of_stock').order('name'),
+      supabase.from('agencies').select('id, name, order_type, track_stock, allow_out_of_stock, company_id').order('name'),
       supabase.from('products').select('id, name, code, price').order('name'),
       supabase.from('invoices').select('*').order('created_at', { ascending: false }).limit(100),
     ]);
@@ -84,6 +85,17 @@ const Billing: React.FC = () => {
     setBookings((bk.data as BookingRow[]) || []);
   }, [agencyId]);
   useEffect(() => { if (view === 'NEW') loadAgencyData(); }, [view, loadAgencyData]);
+
+  // VAT availability comes from the agency's company (Settings / Companies page)
+  useEffect(() => {
+    const cid = (agency as any)?.company_id;
+    if (!cid) return;
+    supabase.from('companies').select('vat_enabled, vat_rate').eq('id', cid).single().then(({ data }) => {
+      const enabled = !!data?.vat_enabled;
+      setCompanyVat({ enabled, rate: Number(data?.vat_rate ?? 18) });
+      if (!enabled) setVat(false); else setVatRate(String(data?.vat_rate ?? 18));
+    });
+  }, [agency]);
 
   const bookingShopNames = useMemo(() => shopNames, [shopNames]);
   useEffect(() => {
@@ -325,7 +337,7 @@ const Billing: React.FC = () => {
               ))}
             </div>
             <div className="flex items-center gap-3">
-              <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={vat} onChange={e => setVat(e.target.checked)} /> Add VAT</label>
+              {companyVat.enabled ? <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={vat} onChange={e => setVat(e.target.checked)} /> Add VAT</label> : <span className="text-xs text-gray-400">VAT is off for this company</span>}
               {vat && <div className="flex items-center gap-1"><input type="number" value={vatRate} onChange={e => setVatRate(e.target.value)} className={field + ' w-20'} /><span className="text-sm">%</span></div>}
             </div>
             <div><label className="text-xs text-slate-500 flex items-center gap-1">Bill discount

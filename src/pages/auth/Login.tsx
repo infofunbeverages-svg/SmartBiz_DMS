@@ -29,7 +29,7 @@ const Login: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Enter your email and password below to log into your account
+          Enter your username (or email) and password below to log into your account
         </p>
       </div>
 
@@ -40,10 +40,10 @@ const Login: React.FC = () => {
       )}
 
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-slate-800 mb-1.5">Email</label>
+        <label htmlFor="email" className="block text-sm font-medium text-slate-800 mb-1.5">Username or Email</label>
         <input
           id="email"
-          type="email"
+          type="text" autoCapitalize="none" autoCorrect="off"
           autoComplete="username"
           placeholder="Email address"
           value={email}

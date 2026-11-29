@@ -3,7 +3,9 @@ import { Users, Plus, Edit, Trash2, Search, RefreshCw, Mail, Building } from 'lu
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
-import { supabase, createIsolatedClient } from '../../lib/supabase';
+import { supabase } from '../../lib/supabase';
+import { createAccount } from '../../lib/userAccounts';
+import { displayLogin } from '../../lib/loginName';
 import { useAuthStore } from '../../lib/auth';
 
 interface Profile {
@@ -115,38 +117,12 @@ const UserManagement: React.FC = () => {
         // This should ideally be done via a backend API endpoint
         // For now, we'll use signUp and then update the profile
         if (needsAgency(formData.role) && !formData.agency_id) { alert('Select the agency for this role'); return; }
-        // use an isolated client so the admin stays logged in
-        const { data: authData, error: authError } = await createIsolatedClient().auth.signUp({
-          email: formData.email,
-          password: formData.password,
+        const err = await createAccount({
+          email: formData.email, password: formData.password, full_name: formData.full_name,
+          role: formData.role, company_id: formData.company_id || null,
+          agency_id: needsAgency(formData.role) ? (formData.agency_id || null) : null,
         });
-
-        if (authError) {
-          console.error('Error creating auth user:', authError);
-          alert('Failed to create user: ' + authError.message);
-          return;
-        }
-
-        // Create profile
-        if (authData.user) {
-          const { error: profileError } = await supabase
-            .from('profiles')
-            .upsert({
-              id: authData.user.id,
-              full_name: formData.full_name,
-              email: formData.email,
-              role: formData.role,
-              company_id: formData.company_id || null,
-              agency_id: needsAgency(formData.role) ? (formData.agency_id || null) : null,
-              status: 'ACTIVE',
-            });
-
-          if (profileError) {
-            console.error('Error creating profile:', profileError);
-            alert('User created but failed to create profile: ' + profileError.message);
-            return;
-          }
-        }
+        if (err) { alert('Failed to create user: ' + err); return; }
       }
 
       // Reset form and reload
@@ -277,7 +253,7 @@ const UserManagement: React.FC = () => {
           <CardTitle>Users ({filteredUsers.length})</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead>
                 <tr>
@@ -319,7 +295,7 @@ const UserManagement: React.FC = () => {
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center text-sm text-gray-500">
                             <Mail className="h-4 w-4 mr-1" />
-                            {user.email || '-'}
+                            {displayLogin(user.email) || '-'}
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -356,12 +332,31 @@ const UserManagement: React.FC = () => {
               </tbody>
             </table>
           </div>
+          <div className="md:hidden space-y-3">
+            {filteredUsers.length === 0 ? <p className="text-center text-gray-500 py-6">No users found</p> : filteredUsers.map((user) => {
+              const agency = agencies.find(a => a.id === user.agency_id);
+              return (
+                <div key={user.id} className="border rounded-lg p-3 flex justify-between items-start gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium text-gray-900 truncate">{user.full_name}</p>
+                    <p className="text-xs text-gray-500 truncate">{displayLogin(user.email) || '-'}</p>
+                    <span className="inline-block mt-1 px-2 text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">{getRoleDisplay(user.role)}</span>
+                    <p className="text-xs text-gray-500 mt-1">{agency?.name || 'No Agency'}</p>
+                  </div>
+                  <div className="flex gap-3 pt-1">
+                    <button onClick={() => handleEdit(user)} className="text-blue-600"><Edit className="h-5 w-5" /></button>
+                    <button onClick={() => handleDelete(user.id)} className="text-red-600"><Trash2 className="h-5 w-5" /></button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </CardContent>
       </Card>
 
       {/* Add/Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-xl font-semibold text-gray-900">
@@ -380,10 +375,10 @@ const UserManagement: React.FC = () => {
                 <>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Email *
+                      Username or Email *
                     </label>
                     <Input
-                      type="email"
+                      type="text" placeholder="e.g. kamal.rep1 (no email needed)"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       required

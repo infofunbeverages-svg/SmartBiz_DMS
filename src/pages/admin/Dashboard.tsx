@@ -7,6 +7,13 @@ import Button from '../../components/ui/Button';
 const AdminDashboard: React.FC = () => {
   const adminCards = [
     {
+      title: 'Companies',
+      description: 'Create companies, VAT on/off, company admins',
+      icon: <Building className="h-8 w-8 text-amber-600" />,
+      to: '/admin/companies',
+      color: 'bg-amber-50 hover:bg-amber-100'
+    },
+    {
       title: 'Agency Management',
       description: 'Manage distributors and agencies',
       icon: <Building className="h-8 w-8 text-blue-600" />,

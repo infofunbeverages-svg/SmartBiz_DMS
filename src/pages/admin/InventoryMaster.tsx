@@ -19,6 +19,7 @@ const InventoryMaster: React.FC = () => {
     sku: '',
     price: '',
     category: '',
+    supplier: '',
   });
 
   useEffect(() => {
@@ -50,6 +51,7 @@ const InventoryMaster: React.FC = () => {
           sku: formData.sku,
           price: parseFloat(formData.price),
           category: formData.category,
+          supplier: formData.supplier,
         });
       } else {
         // Create new product
@@ -59,11 +61,12 @@ const InventoryMaster: React.FC = () => {
           sku: formData.sku,
           price: parseFloat(formData.price),
           category: formData.category,
+          supplier: formData.supplier,
         });
       }
 
       // Reset form and reload
-      setFormData({ name: '', description: '', sku: '', price: '', category: '' });
+      setFormData({ name: '', description: '', sku: '', price: '', category: '', supplier: '' });
       setEditingProduct(null);
       setIsModalOpen(false);
       loadProducts();
@@ -78,9 +81,10 @@ const InventoryMaster: React.FC = () => {
     setFormData({
       name: product.name,
       description: product.description,
-      sku: product.id,
+      sku: product.sku,
       price: product.price.toString(),
       category: product.category,
+      supplier: product.supplier || '',
     });
     setIsModalOpen(true);
   };
@@ -102,7 +106,8 @@ const InventoryMaster: React.FC = () => {
   const filteredProducts = products.filter(product =>
     product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     product.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    product.category.toLowerCase().includes(searchQuery.toLowerCase())
+    product.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (product.supplier || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   if (isLoading) {
@@ -138,7 +143,7 @@ const InventoryMaster: React.FC = () => {
             icon={<Plus className="h-4 w-4" />}
             onClick={() => {
               setEditingProduct(null);
-              setFormData({ name: '', description: '', sku: '', price: '', category: '' });
+              setFormData({ name: '', description: '', sku: '', price: '', category: '', supplier: '' });
               setIsModalOpen(true);
             }}
           >
@@ -169,7 +174,7 @@ const InventoryMaster: React.FC = () => {
           <CardTitle>Products ({filteredProducts.length})</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead>
                 <tr>
@@ -205,12 +210,12 @@ const InventoryMaster: React.FC = () => {
                           <Package className="h-5 w-5 text-gray-400 mr-2" />
                           <div>
                             <div className="text-sm font-medium text-gray-900">{product.name}</div>
-                            <div className="text-sm text-gray-500">{product.description}</div>
+                            <div className="text-sm text-gray-500">{product.supplier ? `Supplier: ${product.supplier}` : ''}</div>
                           </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {product.id}
+                        {product.sku}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
@@ -242,12 +247,28 @@ const InventoryMaster: React.FC = () => {
               </tbody>
             </table>
           </div>
+          <div className="md:hidden space-y-3">
+            {filteredProducts.length === 0 ? <p className="text-center text-gray-500 py-6">No products found</p> : filteredProducts.map((product) => (
+              <div key={product.id} className="border rounded-lg p-3 flex justify-between items-start gap-2">
+                <div className="min-w-0">
+                  <p className="font-medium text-gray-900">{product.name}</p>
+                  {product.supplier && <p className="text-xs text-amber-700">Supplier: {product.supplier}</p>}
+                  <p className="text-sm mt-1">Rs. {Number(product.price || 0).toLocaleString()}</p>
+                  {product.category && <span className="inline-block mt-1 px-2 text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">{product.category}</span>}
+                </div>
+                <div className="flex gap-3 pt-1">
+                  <button onClick={() => handleEdit(product)} className="text-blue-600"><Edit className="h-5 w-5" /></button>
+                  <button onClick={() => handleDelete(product.id)} className="text-red-600"><Trash2 className="h-5 w-5" /></button>
+                </div>
+              </div>
+            ))}
+          </div>
         </CardContent>
       </Card>
 
       {/* Add/Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-xl font-semibold text-gray-900">
@@ -285,7 +306,7 @@ const InventoryMaster: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     SKU *
@@ -310,6 +331,17 @@ const InventoryMaster: React.FC = () => {
                     required
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Supplier / Principal company
+                </label>
+                <Input
+                  placeholder="e.g. the company whose product this is (optional)"
+                  value={formData.supplier}
+                  onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
+                />
               </div>
 
               <div>

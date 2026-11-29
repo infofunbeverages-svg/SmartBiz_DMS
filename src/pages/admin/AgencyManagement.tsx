@@ -4,6 +4,7 @@ import Button from '../../components/ui/Button';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { createAccount } from '../../lib/userAccounts';
+import { displayLogin } from '../../lib/loginName';
 
 const TEAM_ROLES: [string, string][] = [
   ['AGENCY_OWNER', 'Agency Owner'], ['SALES_REP', 'Sales Rep'], ['AGENCY_CLERK', 'Agency Clerk'], ['CASH_COLLECTOR', 'Cash Collector'],
@@ -12,7 +13,7 @@ const roleLabel = (r: string) => TEAM_ROLES.find(x => x[0] === r)?.[1] || r;
 
 const emptyForm = {
   name: '', owner_name: '', phone: '', email: '', address: '', area: '', region: '',
-  credit_limit: 0, order_type: 'BOOKING', lat: '', lng: '',
+  credit_limit: 0, order_type: 'BOOKING', lat: '', lng: '', company_id: '',
 };
 
 const AgencyManagement = () => {
@@ -26,6 +27,7 @@ const AgencyManagement = () => {
   const [ownerEmail, setOwnerEmail] = useState('');
   const [ownerPassword, setOwnerPassword] = useState('');
   const [saving, setSaving] = useState(false);
+  const [companies, setCompanies] = useState<any[]>([]);
 
   // team modal
   const [teamAgency, setTeamAgency] = useState<any | null>(null);
@@ -34,7 +36,10 @@ const AgencyManagement = () => {
   const [editMember, setEditMember] = useState<any | null>(null);
   const [teamBusy, setTeamBusy] = useState(false);
 
-  useEffect(() => { fetchAgencies(); }, []);
+  useEffect(() => {
+    fetchAgencies();
+    supabase.from('companies').select('id, name').order('name').then(({ data }) => setCompanies(data || []));
+  }, []);
 
   const fetchAgencies = async () => {
     setIsLoading(true);
@@ -48,7 +53,7 @@ const AgencyManagement = () => {
   };
 
   const openCreate = () => {
-    setEditingId(null); setFormData(emptyForm); setOwnerEmail(''); setOwnerPassword(''); setIsModalOpen(true);
+    setEditingId(null); setFormData({ ...emptyForm, company_id: user?.companyId || '' }); setOwnerEmail(''); setOwnerPassword(''); setIsModalOpen(true);
   };
 
   const openEdit = (a: any) => {
@@ -56,7 +61,7 @@ const AgencyManagement = () => {
     setFormData({
       name: a.name ?? '', owner_name: a.owner_name ?? '', phone: a.phone ?? '', email: a.email ?? '',
       address: a.address ?? '', area: a.area ?? '', region: a.region ?? '', credit_limit: a.credit_limit ?? 0,
-      order_type: a.order_type ?? 'BOOKING', lat: a.lat ?? '', lng: a.lng ?? '',
+      order_type: a.order_type ?? 'BOOKING', lat: a.lat ?? '', lng: a.lng ?? '', company_id: a.company_id ?? '',
     });
     setIsModalOpen(true);
   };
@@ -81,20 +86,21 @@ const AgencyManagement = () => {
       };
       if (editingId) {
         const { error } = await supabase.from('agencies').update(payload).eq('id', editingId);
-        if (error) throw error;
+        if (error) throw new Error([error.message, (error as any).details, (error as any).hint, (error as any).code].filter(Boolean).join(' | '));
         setIsModalOpen(false);
         await fetchAgencies();
       } else {
-        if (!user?.companyId) throw new Error('Your account has no company. Ask the developer to link your profile to a company.');
+        const companyId = formData.company_id || user?.companyId;
+        if (!companyId) throw new Error('Select a company');
         if (ownerEmail && ownerPassword.length < 6) throw new Error('Owner password must be at least 6 characters');
         const { data, error } = await supabase.from('agencies')
-          .insert([{ ...payload, company_id: user.companyId, status: 'ACTIVE' }]).select().single();
-        if (error) throw error;
+          .insert([{ ...payload, company_id: companyId, status: 'ACTIVE', code: 'AG-' + Date.now().toString(36).toUpperCase().slice(-6) }]).select().single();
+        if (error) throw new Error([error.message, (error as any).details, (error as any).hint, (error as any).code].filter(Boolean).join(' | '));
         let note = '';
         if (ownerEmail) {
           const err = await createAccount({
             email: ownerEmail, password: ownerPassword, full_name: formData.owner_name || formData.name,
-            role: 'AGENCY_OWNER', company_id: user.companyId, agency_id: data.id, phone: formData.phone,
+            role: 'AGENCY_OWNER', company_id: companyId, agency_id: data.id, phone: formData.phone,
           });
           if (err) note = 'Agency saved, but owner login failed: ' + err;
         }
@@ -210,6 +216,11 @@ const AgencyManagement = () => {
               <button onClick={() => setIsModalOpen(false)}><X className="h-5 w-5" /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-4 space-y-3">
+              <div><label className="text-sm font-medium">Company *</label>
+                <select required className={input} value={formData.company_id} onChange={set('company_id')}>
+                  <option value="">Select company…</option>
+                  {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select></div>
               <div><label className="text-sm font-medium">Agency Name *</label>
                 <input required className={input} value={formData.name} onChange={set('name')} /></div>
               <div><label className="text-sm font-medium">Owner Name</label>
@@ -245,7 +256,7 @@ const AgencyManagement = () => {
               {!editingId && (
                 <div className="border rounded-lg p-3 bg-gray-50 space-y-2">
                   <p className="text-sm font-medium">Owner login (optional — can add in Team later)</p>
-                  <input type="email" className={input} placeholder="Owner email" value={ownerEmail} onChange={e => setOwnerEmail(e.target.value)} />
+                  <input type="text" autoCapitalize="none" className={input} placeholder="Owner username or email" value={ownerEmail} onChange={e => setOwnerEmail(e.target.value)} />
                   <input type="text" className={input} placeholder="Password (min 6 chars)" value={ownerPassword} onChange={e => setOwnerPassword(e.target.value)} />
                 </div>
               )}
@@ -290,7 +301,7 @@ const AgencyManagement = () => {
                         <div className="flex justify-between items-center gap-2">
                           <div className="min-w-0">
                             <p className="font-medium truncate">{m.full_name || '-'}</p>
-                            <p className="text-xs text-gray-500 truncate">{m.email}{m.phone ? ` • ${m.phone}` : ''}</p>
+                            <p className="text-xs text-gray-500 truncate">{displayLogin(m.email)}{m.phone ? ` • ${m.phone}` : ''}</p>
                             <span className="inline-block mt-1 px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700">{roleLabel(m.role)}</span>
                           </div>
                           <div className="flex gap-1">
@@ -308,7 +319,7 @@ const AgencyManagement = () => {
                 <p className="text-sm font-medium">Add user to this agency</p>
                 <input required className={input} placeholder="Full name" value={member.full_name} onChange={e => setMember({ ...member, full_name: e.target.value })} />
                 <input className={input} placeholder="Phone" value={member.phone} onChange={e => setMember({ ...member, phone: e.target.value })} />
-                <input required type="email" className={input} placeholder="Email (login)" value={member.email} onChange={e => setMember({ ...member, email: e.target.value })} />
+                <input required type="text" autoCapitalize="none" className={input} placeholder="Username (e.g. kamal.rep1) or email" value={member.email} onChange={e => setMember({ ...member, email: e.target.value })} />
                 <input required className={input} placeholder="Password (min 6 chars)" value={member.password} onChange={e => setMember({ ...member, password: e.target.value })} />
                 <select className={input} value={member.role} onChange={e => setMember({ ...member, role: e.target.value })}>
                   {TEAM_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -316,7 +327,7 @@ const AgencyManagement = () => {
                 <button type="submit" disabled={teamBusy} className="w-full py-2 bg-blue-600 text-white rounded-lg font-bold disabled:opacity-50">
                   {teamBusy ? 'Saving...' : 'Add user'}
                 </button>
-                <p className="text-xs text-gray-400">If Supabase "Confirm email" is ON, the user must confirm by email before logging in.</p>
+                <p className="text-xs text-gray-400">Reps can log in with just a username + password (no email needed). Supabase "Confirm email" must be OFF.</p>
               </form>
             </div>
           </div>

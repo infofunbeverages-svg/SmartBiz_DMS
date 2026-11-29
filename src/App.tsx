@@ -16,6 +16,7 @@ import FinanceDashboard from './pages/finance/Dashboard';
 import SalesDashboard from './pages/sales/Dashboard';
 import AccountsDashboard from './pages/accounts/Dashboard';
 import AdminDashboard from './pages/admin/Dashboard';
+import CompanyManagement from './pages/admin/CompanyManagement';
 import AgencyManagement from './pages/admin/AgencyManagement';
 import UserManagement from './pages/admin/UserManagement';
 import InventoryMaster from './pages/admin/InventoryMaster';
@@ -58,16 +59,15 @@ const LoadingSpinner = () => (
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, isLoading, checkSession } = useAuthStore();
   useEffect(() => { checkSession(); }, [checkSession]);
-  if (isLoading) return <LoadingSpinner />;
+  // only block the screen on the very first check; later re-checks must never unmount the page
+  if (isLoading && !isAuthenticated) return <LoadingSpinner />;
   if (!isAuthenticated) return <Navigate to="/login" />;
   return <>{children}</>;
 };
 
 const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, isLoading, user, checkSession } = useAuthStore();
-  useEffect(() => { checkSession(); }, [checkSession]);
-  if (isLoading) return <LoadingSpinner />;
-  if (!isAuthenticated) return <Navigate to="/login" />;
+  // ProtectedRoute already verified the session; calling checkSession here caused an endless "Loading..." loop.
+  const { user } = useAuthStore();
   if (user?.role !== UserRole.SUPER_ADMIN) return <Navigate to="/dashboard" />;
   return <>{children}</>;
 };
@@ -131,6 +131,7 @@ function App() {
           <Route path="admin" element={<AdminRoute><Outlet /></AdminRoute>}>
             <Route index             element={<AdminDashboard />} />
             <Route path="agencies"   element={<AgencyManagement />} />
+            <Route path="companies"  element={<CompanyManagement />} />
             <Route path="users"      element={<UserManagement />} />
             <Route path="master-inventory" element={<InventoryMaster />} />
           </Route>

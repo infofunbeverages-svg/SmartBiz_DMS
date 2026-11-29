@@ -5,6 +5,7 @@ export interface Product {
   sku: string;
   price: number;
   category: string;
+  supplier?: string;
   createdAt: Date;
   updatedAt: Date;
 }

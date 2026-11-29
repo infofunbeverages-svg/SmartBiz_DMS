@@ -33,9 +33,14 @@ export const productService = {
   },
 
   async create(product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<Product> {
+    // products are company-level: always stamp the creator's company
+    const { data: cid } = await supabase.rpc('get_my_company_id');
     const { data, error } = await supabase
       .from('products')
-      .insert({ name: product.name, code: product.sku, category: product.category, price: product.price })
+      .insert({
+        name: product.name, code: product.sku, category: product.category, price: product.price,
+        supplier_name: product.supplier || null, company_id: cid ?? null,
+      })
       .select().single();
     if (error) throw error;
     return mapProduct(data);
@@ -46,6 +51,8 @@ export const productService = {
     if (product.name)        patch.name     = product.name;
     if (product.category)    patch.category = product.category;
     if (product.price != null) patch.price  = product.price;
+    if (product.sku != null)      patch.code     = product.sku;
+    if (product.supplier !== undefined) patch.supplier_name = product.supplier || null;
     const { data, error } = await supabase.from('products').update(patch).eq('id', id).select().single();
     if (error) throw error;
     return mapProduct(data);
@@ -65,6 +72,7 @@ function mapProduct(p: Record<string, unknown>): Product {
     sku:         (p.code as string) ?? '',
     price:       p.price as number,
     category:    (p.category as string) ?? 'Uncategorized',
+    supplier:    (p.supplier_name as string) ?? '',
     createdAt:   new Date(p.created_at as string),
     updatedAt:   new Date(p.created_at as string),
   };

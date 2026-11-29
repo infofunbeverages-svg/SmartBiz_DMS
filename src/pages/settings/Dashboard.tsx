@@ -1,4 +1,5 @@
 import React from 'react';
+import CompanyVatSettings from './CompanyVatSettings';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../lib/auth';
 
@@ -16,9 +17,11 @@ const SettingsDashboard: React.FC = () => {
           <div><dt className="text-gray-500">Name</dt><dd className="font-medium">{u?.full_name || u?.name || '—'}</dd></div>
           <div><dt className="text-gray-500">Email</dt><dd className="font-medium">{u?.email || '—'}</dd></div>
           <div><dt className="text-gray-500">Role</dt><dd className="font-medium">{u?.role || '—'}</dd></div>
-          <div><dt className="text-gray-500">Company ID</dt><dd className="font-mono text-xs break-all">{u?.company_id || '—'}</dd></div>
+          <div><dt className="text-gray-500">Company ID</dt><dd className="font-mono text-xs break-all">{u?.companyId || '—'}</dd></div>
         </dl>
       </section>
+
+      {(u?.role === 'SUPER_ADMIN' || u?.role === 'ADMIN') && <CompanyVatSettings companyId={u?.companyId} />}
 
       <section className="bg-white rounded-xl shadow-sm border p-5">
         <h2 className="font-semibold text-gray-800 mb-1">Role Permissions</h2>
