@@ -9,6 +9,7 @@ import { bookingService, productService } from '../../../lib/supabaseServices';
 import { Product } from '../../../types/inventory';
 import { BookingItem } from '../../../types/sfa';
 import ShopPicker, { PickerShop } from '../../../components/ShopPicker';
+import { supabase } from '../../../lib/supabase';
 
 interface Props { onSaved: () => void; }
 
@@ -20,6 +21,7 @@ const BookingEntry: React.FC<Props> = ({ onSaved }) => {
   const [shopId, setShopId]         = useState('');
   const [shopName, setShopName]     = useState('');
   const [shop, setShop]             = useState<PickerShop | null>(null);
+  const [stk, setStk]               = useState<Record<string, number>>({});
   const [expectedDate, setExpected] = useState('');
   const [items, setItems]           = useState<BookingItem[]>([]);
   const [gpsLocked, setGpsLocked]   = useState(false);
@@ -30,6 +32,10 @@ const BookingEntry: React.FC<Props> = ({ onSaved }) => {
 
   useEffect(() => {
     productService.getAll().then(setProducts).catch(console.error);
+    if (user?.agencyId) {
+      supabase.from('agency_stock').select('product_id, qty_on_hand, qty_reserved').eq('agency_id', user.agencyId)
+        .then(({ data }) => setStk(Object.fromEntries((data || []).map((r: any) => [r.product_id, Number(r.qty_on_hand) - Number(r.qty_reserved)]))));
+    }
     lockGPS();
   }, []);
 
@@ -206,7 +212,7 @@ const BookingEntry: React.FC<Props> = ({ onSaved }) => {
                     value={item.inventoryId}
                     onChange={e => updateItem(item.id, 'inventoryId', e.target.value)}
                   >
-                    {products.map(p => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
+                    {products.map(p => <option key={p.id} value={p.id}>{p.name} ({p.sku}){stk[p.id] !== undefined ? ` · STK ${stk[p.id]}` : ''}</option>)}
                   </select>
                   <Input type="number" placeholder="Qty" min="1"
                     value={item.quantity}

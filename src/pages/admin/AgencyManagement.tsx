@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Building, Plus, X, Edit2 } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import { supabase } from '../../lib/supabase';
+import { useAuthStore } from '../../lib/auth';
 
 const AgencyManagement = () => {
+  const { user } = useAuthStore();
   const [agencies, setAgencies] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -47,7 +49,8 @@ const AgencyManagement = () => {
         const { error } = await supabase.from('agencies').update(formData).eq('id', editingId);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('agencies').insert([formData]);
+        if (!user?.companyId) throw new Error('Your account has no company. Ask the developer to link your profile to a company.');
+        const { error } = await supabase.from('agencies').insert([{ ...formData, company_id: user.companyId, status: 'ACTIVE' }]);
         if (error) throw error;
       }
       setIsModalOpen(false);

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu, X, LayoutDashboard, Package, ShoppingCart, Truck,
-  Users, Receipt, Power, QrCode, MapPin, CalendarDays, LogOut, Store, Settings, CreditCard,
+  Users, Receipt, Power, QrCode, MapPin, CalendarDays, FileText, Boxes, Undo2, MessageSquareWarning, BarChart3, LogOut, Store, Settings, CreditCard,
   FileText, Building, Map, ChevronDown, Bell, User,
   Search, TrendingUp, Wallet, ClipboardList, Eye,
 } from 'lucide-react';
@@ -64,6 +64,16 @@ const MainLayout: React.FC = () => {
       items: [
         { to: '/duty',       icon: <Power size={20} />,           label: 'Duty On/Off',
           roles: [UserRole.SALES_REP, UserRole.CASH_COLLECTOR, UserRole.AREA_SALES_MANAGER, UserRole.SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.SUPER_ADMIN] },
+        { to: '/billing',    icon: <FileText size={20} />,        label: 'Billing',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_REP, UserRole.SALES_MANAGER, UserRole.ACCOUNTANT] },
+        { to: '/sales-reports', icon: <BarChart3 size={20} />,   label: 'Sales Reports',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.ACCOUNTANT] },
+        { to: '/complaints', icon: <MessageSquareWarning size={20} />, label: 'Complaints',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_REP, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
+        { to: '/returns',    icon: <Undo2 size={20} />,          label: 'Returns',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_REP, UserRole.SALES_MANAGER, UserRole.ACCOUNTANT] },
+        { to: '/agency-stock', icon: <Boxes size={20} />,        label: 'Agency Stock',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER] },
         { to: '/route-plans', icon: <CalendarDays size={20} />,    label: 'Route Plans',
           roles: [UserRole.SALES_REP, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.ADMIN, UserRole.SUPER_ADMIN] },
         { to: '/visits',     icon: <MapPin size={20} />,          label: 'Shop Visits',

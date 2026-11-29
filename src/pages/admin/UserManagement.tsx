@@ -3,7 +3,8 @@ import { Users, Plus, Edit, Trash2, Search, RefreshCw, Mail, Building } from 'lu
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
-import { supabase } from '../../lib/supabase';
+import { supabase, createIsolatedClient } from '../../lib/supabase';
+import { useAuthStore } from '../../lib/auth';
 
 interface Profile {
   id: string;
@@ -11,6 +12,7 @@ interface Profile {
   email: string;
   role: string;
   company_id: string | null;
+  agency_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -18,11 +20,21 @@ interface Profile {
 interface Agency {
   id: string;
   name: string;
+  company_id: string | null;
 }
+
+const ROLES: [string, string, boolean][] = [
+  ['SALES_REP', 'Sales Rep', true], ['AGENCY_CLERK', 'Agency Clerk', true], ['AGENCY_OWNER', 'Agency Owner', true],
+  ['CASH_COLLECTOR', 'Cash Collector', true], ['AREA_SALES_MANAGER', 'Area Sales Manager', false],
+  ['REGIONAL_MANAGER', 'Regional Manager', false], ['SALES_MANAGER', 'Sales Manager', false],
+  ['SALES_ADMIN', 'Sales Admin', false], ['ACCOUNTANT', 'Accountant', false], ['ADMIN', 'Admin', false], ['SUPER_ADMIN', 'Super Admin', false],
+];  // third value = must be linked to an agency
 
 const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<Profile[]>([]);
+  const { user: me } = useAuthStore();
   const [agencies, setAgencies] = useState<Agency[]>([]);
+  const [companies, setCompanies] = useState<Agency[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -32,8 +44,9 @@ const UserManagement: React.FC = () => {
     email: '',
     password: '',
     full_name: '',
-    role: 'REP',
+    role: 'SALES_REP',
     company_id: '',
+    agency_id: '',
   });
 
   useEffect(() => {
@@ -58,17 +71,16 @@ const UserManagement: React.FC = () => {
         setUsers(usersData || []);
       }
 
-      // Load agencies
+      // Load real agencies (and companies for the company picker)
       const { data: agenciesData, error: agenciesError } = await supabase
-        .from('companies')
-        .select('id, name')
+        .from('agencies')
+        .select('id, name, company_id')
         .order('name');
+      if (agenciesError) console.error('Error fetching agencies:', agenciesError);
+      else setAgencies((agenciesData as Agency[]) || []);
 
-      if (agenciesError) {
-        console.error('Error fetching agencies:', agenciesError);
-      } else {
-        setAgencies(agenciesData || []);
-      }
+      const { data: companiesData } = await supabase.from('companies').select('id, name').order('name');
+      setCompanies(((companiesData as any[]) || []).map(c => ({ id: c.id, name: c.name, company_id: null })));
     } catch (err: any) {
       console.error('Error loading data:', err);
       setError(err.message || 'Failed to load data');
@@ -88,6 +100,7 @@ const UserManagement: React.FC = () => {
             full_name: formData.full_name,
             role: formData.role,
             company_id: formData.company_id || null,
+            agency_id: needsAgency(formData.role) ? (formData.agency_id || null) : null,
             updated_at: new Date().toISOString(),
           })
           .eq('id', editingUser.id);
@@ -101,7 +114,9 @@ const UserManagement: React.FC = () => {
         // Note: Creating users requires Supabase Admin API (service role key)
         // This should ideally be done via a backend API endpoint
         // For now, we'll use signUp and then update the profile
-        const { data: authData, error: authError } = await supabase.auth.signUp({
+        if (needsAgency(formData.role) && !formData.agency_id) { alert('Select the agency for this role'); return; }
+        // use an isolated client so the admin stays logged in
+        const { data: authData, error: authError } = await createIsolatedClient().auth.signUp({
           email: formData.email,
           password: formData.password,
         });
@@ -116,11 +131,14 @@ const UserManagement: React.FC = () => {
         if (authData.user) {
           const { error: profileError } = await supabase
             .from('profiles')
-            .insert({
+            .upsert({
               id: authData.user.id,
               full_name: formData.full_name,
+              email: formData.email,
               role: formData.role,
               company_id: formData.company_id || null,
+              agency_id: needsAgency(formData.role) ? (formData.agency_id || null) : null,
+              status: 'ACTIVE',
             });
 
           if (profileError) {
@@ -132,7 +150,7 @@ const UserManagement: React.FC = () => {
       }
 
       // Reset form and reload
-      setFormData({ email: '', password: '', full_name: '', role: 'REP', company_id: '' });
+      setFormData({ email: '', password: '', full_name: '', role: 'SALES_REP', company_id: me?.companyId || '', agency_id: '' });
       setEditingUser(null);
       setIsModalOpen(false);
       loadData();
@@ -150,6 +168,7 @@ const UserManagement: React.FC = () => {
       full_name: user.full_name,
       role: user.role,
       company_id: user.company_id || '',
+      agency_id: user.agency_id || '',
     });
     setIsModalOpen(true);
   };
@@ -185,15 +204,8 @@ const UserManagement: React.FC = () => {
     }
   };
 
-  const getRoleDisplay = (role: string) => {
-    const roleMap: { [key: string]: string } = {
-      'OWNER': 'Owner',
-      'CLERK': 'Clerk',
-      'REP': 'Sales Rep',
-      'SUPER_ADMIN': 'Super Admin',
-    };
-    return roleMap[role] || role;
-  };
+  const getRoleDisplay = (role: string) => ROLES.find(r => r[0] === role)?.[1] || role;
+  const needsAgency = (role: string) => !!ROLES.find(r => r[0] === role)?.[2];
 
   const filteredUsers = users.filter(user =>
     user.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -234,7 +246,7 @@ const UserManagement: React.FC = () => {
             icon={<Plus className="h-4 w-4" />}
             onClick={() => {
               setEditingUser(null);
-              setFormData({ email: '', password: '', full_name: '', role: 'REP', company_id: '' });
+              setFormData({ email: '', password: '', full_name: '', role: 'SALES_REP', company_id: me?.companyId || '', agency_id: '' });
               setIsModalOpen(true);
             }}
           >
@@ -295,7 +307,7 @@ const UserManagement: React.FC = () => {
                   </tr>
                 ) : (
                   filteredUsers.map((user) => {
-                    const agency = agencies.find(a => a.id === user.company_id);
+                    const agency = agencies.find(a => a.id === user.agency_id);
                     return (
                       <tr key={user.id} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -414,9 +426,22 @@ const UserManagement: React.FC = () => {
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                   required
                 >
-                  <option value="REP">Sales Rep (REP)</option>
-                  <option value="OWNER">Owner (OWNER)</option>
-                  <option value="CLERK">Clerk (CLERK)</option>
+                  {ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Company
+                </label>
+                <select
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  value={formData.company_id}
+                  onChange={(e) => setFormData({ ...formData, company_id: e.target.value, agency_id: '' })}
+                  required
+                >
+                  <option value="">Select company…</option>
+                  {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
 
@@ -426,11 +451,12 @@ const UserManagement: React.FC = () => {
                 </label>
                 <select
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={formData.company_id}
-                  onChange={(e) => setFormData({ ...formData, company_id: e.target.value })}
+                  value={formData.agency_id}
+                  onChange={(e) => setFormData({ ...formData, agency_id: e.target.value })}
+                  disabled={!needsAgency(formData.role)}
                 >
-                  <option value="">No Agency</option>
-                  {agencies.map((agency) => (
+                  <option value="">{needsAgency(formData.role) ? 'Select agency…' : 'Not needed for this role'}</option>
+                  {agencies.filter(a => !formData.company_id || a.company_id === formData.company_id).map((agency) => (
                     <option key={agency.id} value={agency.id}>
                       {agency.name}
                     </option>

@@ -73,10 +73,12 @@ export const useAccountStore = create<AccountState>((set, get) => ({
       const running = new Map<string, number>();
       const transactions: AccountTransaction[] = (led.data || []).map((r: any) => {
         const debit = Number(r.debit || 0), credit = Number(r.credit || 0);
-        const bal = (running.get(r.agency_id) || 0) + debit - credit;
-        running.set(r.agency_id, bal);
         const t = String(r.type || '').toUpperCase();
         const st = String(r.status || '').toUpperCase();
+        // pending / cancelled rows (e.g. uncleared cheques) do not move the running balance
+        const counts = st !== 'PENDING' && st !== 'CANCELLED';
+        const bal = (running.get(r.agency_id) || 0) + (counts ? debit - credit : 0);
+        running.set(r.agency_id, bal);
         return {
           id: r.id, accountId: r.agency_id, customerId: r.agency_id, companyId: r.company_id,
           type: (Object.values(TransactionType) as string[]).includes(t)

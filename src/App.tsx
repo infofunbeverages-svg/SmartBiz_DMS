@@ -22,6 +22,12 @@ import UserManagement from './pages/admin/UserManagement';
 import InventoryMaster from './pages/admin/InventoryMaster';
 import PrivacyPolicy from './pages/legal/PrivacyPolicy';
 import Terms from './pages/legal/Terms';
+import SalesReports from './pages/salesreports/SalesReports';
+import Complaints from './pages/complaints/Complaints';
+import MasterLists from './pages/settings/MasterLists';
+import Returns from './pages/returns/Returns';
+import Billing from './pages/billing/Billing';
+import AgencyStock from './pages/billing/AgencyStock';
 import RoutePlans from './pages/routeplans/RoutePlans';
 import ShopVisits from './pages/visits/ShopVisits';
 import ShopQrCodes from './pages/shopqr/ShopQrCodes';
@@ -105,6 +111,12 @@ function App() {
           <Route path="gps/manager"      element={<ManagerMapView />} />
 
           {/* Phase 4 — Reports */}
+          <Route path="sales-reports" element={<SalesReports />} />
+          <Route path="complaints"    element={<Complaints />} />
+          <Route path="master-lists"  element={<MasterLists />} />
+          <Route path="returns"       element={<Returns />} />
+          <Route path="billing"       element={<Billing />} />
+          <Route path="agency-stock"  element={<AgencyStock />} />
           <Route path="route-plans"   element={<RoutePlans />} />
           <Route path="visits"        element={<ShopVisits />} />
           <Route path="shop-qr"       element={<ShopQrCodes />} />

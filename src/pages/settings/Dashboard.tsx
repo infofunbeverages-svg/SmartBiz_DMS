@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../lib/auth';
 
 const SettingsDashboard: React.FC = () => {
@@ -22,6 +23,12 @@ const SettingsDashboard: React.FC = () => {
       <section className="bg-white rounded-xl shadow-sm border p-5">
         <h2 className="font-semibold text-gray-800 mb-1">Role Permissions</h2>
         <p className="text-sm text-gray-500">Menu/feature toggles per role are coming soon.</p>
+      </section>
+
+      <section className="bg-white rounded-xl shadow-sm border p-5">
+        <h2 className="font-semibold text-gray-800 mb-1">Master Lists</h2>
+        <p className="text-sm text-gray-500 mb-3">Edit lost-call reasons, complaint types/reasons, recommended actions, expense categories and leave types.</p>
+        <Link to="/master-lists" className="inline-block h-10 leading-10 px-4 rounded-xl bg-slate-900 text-white text-sm font-semibold">Open Master Lists</Link>
       </section>
     </div>
   );

@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { distanceMeters, getPosition } from '../../lib/geo';
 import QrScanner from '../../components/QrScanner';
+import { useLookups } from '../../lib/lookups';
 
 interface Shop {
   id: string; name: string; owner_name: string | null; address: string | null; area: string | null;
@@ -29,6 +30,8 @@ const ShopVisits: React.FC = () => {
   const [selected, setSelected] = useState<Shop | null>(null);
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null);
   const [notes, setNotes] = useState('');
+  const [lostReason, setLostReason] = useState('');
+  const lostReasons = useLookups('LOST_CALL_REASON');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -95,18 +98,18 @@ const ShopVisits: React.FC = () => {
   const saveVisit = async (status: 'PRODUCTIVE' | 'UNPRODUCTIVE') => {
     if (!user || !selected) return;
     if (!pos) return setMsg({ type: 'err', text: 'GPS location is required to record a visit' });
-    if (status === 'UNPRODUCTIVE' && !notes.trim()) return setMsg({ type: 'err', text: 'Add a reason for the unproductive visit' });
+    if (status === 'UNPRODUCTIVE' && !lostReason) return setMsg({ type: 'err', text: 'Select the lost call reason' });
     setBusy(true);
     const { error } = await supabase.from('sfa_visits').insert({
       company_id: selected.company_id || user.companyId, sales_rep_id: user.id,
       agency_id: selected.agency_id || user.agencyId || null, route_id: selected.route_id,
       shop_id: selected.id, visit_date: today(), visit_time: new Date().toISOString(),
-      status, notes: notes.trim() || null, lat: pos.lat, lng: pos.lng, distance_m: distance,
+      status, lost_reason: status === 'UNPRODUCTIVE' ? lostReason : null, notes: notes.trim() || null, lat: pos.lat, lng: pos.lng, distance_m: distance,
     });
     setBusy(false);
     if (error) return setMsg({ type: 'err', text: error.message });
     setMsg({ type: 'ok', text: `Visit saved as ${status.toLowerCase()}` });
-    setSelected(null);
+    setSelected(null); setLostReason('');
     load();
   };
 
@@ -157,12 +160,16 @@ const ShopVisits: React.FC = () => {
             </div>
           </div>
 
-          <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder="Notes / reason (required if unproductive)"
+          <select value={lostReason} onChange={e => setLostReason(e.target.value)} className="w-full h-11 rounded-xl border border-slate-200 px-3 bg-white text-sm">
+            <option value="">Lost call reason (needed for Unproductive)</option>
+            {lostReasons.map(r => <option key={r}>{r}</option>)}
+          </select>
+          <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder="Notes (optional)"
             className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
 
           <div className="grid grid-cols-2 gap-3">
             <button disabled={busy} onClick={() => saveVisit('PRODUCTIVE')} className="h-12 rounded-xl bg-emerald-600 text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"><CheckCircle2 size={18} /> Productive</button>
-            <button disabled={busy} onClick={() => saveVisit('UNPRODUCTIVE')} className="h-12 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"><XCircle size={18} /> Unproductive</button>
+            <button disabled={busy} onClick={() => saveVisit('UNPRODUCTIVE')} className="h-12 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"><XCircle size={18} /> Lost call</button>
           </div>
           <p className="text-xs text-slate-500">For a productive visit, place the booking from the Bookings page.</p>
         </div>
