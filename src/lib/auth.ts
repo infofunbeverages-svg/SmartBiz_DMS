@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { User, UserRole } from '../types';
 import { supabase } from './supabase';
+import { toLoginEmail } from './loginName';
 
 const normalizeRole = (role: string | null | undefined): UserRole => {
   if (!role) return UserRole.SALES_REP;
@@ -28,6 +29,24 @@ const mapProfileToUser = (
   updatedAt:        new Date().toISOString(),
 });
 
+/** Reads the session but never hangs, and wipes a broken/stale token ("Invalid Refresh Token") so the user just gets the login page. */
+const getSessionSafe = async () => {
+  try {
+    const res = await Promise.race([
+      supabase.auth.getSession(),
+      new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Refresh Token timeout')), 8000)),
+    ]);
+    if (res.error && /refresh token/i.test(res.error.message || '')) throw res.error;
+    return res;
+  } catch (e) {
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+    try {
+      Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k));
+    } catch { /* ignore */ }
+    return { data: { session: null }, error: e as Error };
+  }
+};
+
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
@@ -48,9 +67,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   profileDebug: null,
 
   checkSession: async () => {
-    set({ isLoading: true, profileDebug: null });
+    // Only show the full-screen loader on the first check; re-checks must not unmount the page (caused endless 'Loading...' on admin pages)
+    if (!get().isAuthenticated) set({ isLoading: true });
+    set({ profileDebug: null });
     try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const { data: { session }, error: sessionError } = await getSessionSafe();
       if (sessionError || !session?.user) {
         set({ user: null, isAuthenticated: false, isLoading: false });
         return;
@@ -106,13 +127,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   login: async (email, password) => {
     set({ isLoading: true, error: null, profileDebug: null });
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(email), password });
 
       if (error) {
-        let msg = 'Invalid email or password';
+        let msg = 'Invalid username/email or password';
         if (error.status === 400) {
           if (error.message?.includes('Invalid login credentials'))
-            msg = 'Invalid email or password. Please check your credentials.';
+            msg = 'Invalid username/email or password.';
           else if (error.message?.includes('Email not confirmed'))
             msg = 'Please confirm your email before logging in.';
           else

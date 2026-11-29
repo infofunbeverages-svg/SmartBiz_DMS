@@ -16,7 +16,7 @@ if (supabaseConfigError) console.error(supabaseConfigError);
 /** A separate client that never stores a session — used to create other people's accounts without logging the admin out. */
 export const createIsolatedClient = () =>
   createClient(supabaseUrl || 'https://placeholder.supabase.co', supabaseAnonKey || 'placeholder-key',
-    { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+    { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sb-isolated-signup' } });
 
 // Never throw at import time (that caused the white screen)
 export const supabase = createClient(
