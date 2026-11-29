@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import MainLayout from './components/layouts/MainLayout';
 import AuthLayout from './components/layouts/AuthLayout';
 import Login from './pages/auth/Login';
@@ -9,7 +9,6 @@ import TransportDashboard from './pages/transport/Dashboard';
 import ExpenseDashboard from './pages/expense/Dashboard';
 import InventoryDashboard from './pages/inventory/Dashboard';
 import OrdersDashboard from './pages/orders/Dashboard';
-import AgenciesDashboard from './pages/agencies/Dashboard';
 import ShopsDashboard from './pages/shops/Dashboard';
 import RoutesDashboard from './pages/routes/Dashboard';
 import UsersDashboard from './pages/users/Dashboard';
@@ -92,7 +91,7 @@ function App() {
           <Route path="van/*"       element={<VanDashboard />} />
           <Route path="inventory"   element={<InventoryDashboard />} />
           <Route path="orders/*"    element={<OrdersDashboard />} />
-          <Route path="agencies/*"  element={<AgenciesDashboard />} />
+          <Route path="agencies/*"  element={<Navigate to="/admin/agencies" replace />} />
           <Route path="shops/*"     element={<ShopsDashboard />} />
           <Route path="routes/*"    element={<RoutesDashboard />} />
           <Route path="transport"   element={<TransportDashboard />} />
@@ -129,7 +128,7 @@ function App() {
           <Route path="routes/optimize"  element={<RouteOptimization />} />
 
           {/* Admin — SUPER_ADMIN only */}
-          <Route path="admin" element={<AdminRoute><MainLayout /></AdminRoute>}>
+          <Route path="admin" element={<AdminRoute><Outlet /></AdminRoute>}>
             <Route index             element={<AdminDashboard />} />
             <Route path="agencies"   element={<AgencyManagement />} />
             <Route path="users"      element={<UserManagement />} />

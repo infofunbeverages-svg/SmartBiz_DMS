@@ -1,61 +1,37 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/Card';
-import { Product } from '../../../types';
+import { supabase } from '../../../lib/supabase';
 
-interface StockLevelsProps {
-  products: Product[];
-}
+const THRESHOLD = 15;
 
-const StockLevels: React.FC<StockLevelsProps> = ({ products }) => {
-  // Simulate stock levels for demo
-  const lowStockProducts = products.slice(0, 5).map(product => ({
-    ...product,
-    stockLevel: Math.floor(Math.random() * 10),
-    threshold: 15
-  }));
+const StockLevels: React.FC<{ products?: any[] }> = () => {
+  const [rows, setRows] = useState<any[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase
+        .from('agency_stock').select('qty_on_hand, products(name)')
+        .lte('qty_on_hand', THRESHOLD).order('qty_on_hand').limit(10);
+      setRows(data || []);
+    })();
+  }, []);
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Low Stock Alert</CardTitle>
-      </CardHeader>
+      <CardHeader><CardTitle>Low Stock Alert</CardTitle></CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          {lowStockProducts.map((product) => (
-            <div
-              key={product.id}
-              className="flex items-center p-4 bg-gray-50 rounded-lg"
-            >
-              <div className="flex-shrink-0">
-                <AlertTriangle
-                  className={`h-5 w-5 ${
-                    product.stockLevel === 0 ? 'text-red-500' : 'text-amber-500'
-                  }`}
-                />
+        {rows.length === 0 ? <p className="text-sm text-gray-500">No low-stock items.</p> : (
+          <div className="space-y-3">
+            {rows.map((r, i) => (
+              <div key={i} className="flex items-center p-3 bg-gray-50 rounded-lg">
+                <AlertTriangle className={`h-5 w-5 ${r.qty_on_hand <= 0 ? 'text-red-500' : 'text-amber-500'}`} />
+                <p className="ml-3 flex-1 text-sm font-medium text-gray-900 truncate">{r.products?.name || 'Product'}</p>
+                <span className="text-sm text-gray-600">{r.qty_on_hand} left</span>
               </div>
-              <div className="ml-4 flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">
-                  {product.name}
-                </p>
-                <p className="text-sm text-gray-500">
-                  {product.stockLevel} units left
-                </p>
-              </div>
-              <div className="ml-4">
-                <div
-                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    product.stockLevel === 0
-                      ? 'bg-red-100 text-red-800'
-                      : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {product.stockLevel === 0 ? 'Out of Stock' : 'Low Stock'}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

@@ -174,28 +174,28 @@ const Dashboard: React.FC = () => {
           title: "Today's Sales",
           value: `Rs. ${stats.todaySales.toLocaleString()}`,
           icon: <DollarSign className="h-8 w-8 text-blue-600" />,
-          change: "+12%",
+          change: "",
           changeType: "increase" as const
         },
         {
           title: "This Month",
           value: `Rs. ${stats.monthlySales.toLocaleString()}`,
           icon: <Calendar className="h-8 w-8 text-green-600" />,
-          change: "+24%",
+          change: "",
           changeType: "increase" as const
         },
         {
           title: "Pending Orders",
           value: stats.pendingOrders.toString(),
           icon: <ShoppingCart className="h-8 w-8 text-amber-600" />,
-          change: "-3%",
+          change: "",
           changeType: "decrease" as const
         },
         {
           title: "Deliveries Today",
           value: "0",
           icon: <Truck className="h-8 w-8 text-purple-600" />,
-          change: "+0",
+          change: "",
           changeType: "increase" as const
         }
       ];

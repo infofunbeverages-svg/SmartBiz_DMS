@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/Card';
 import { useOrderStore } from '../../../stores/orderStore';
-import { BarChart, DollarSign, TrendingUp, TrendingDown } from 'lucide-react';
+import { BarChart, DollarSign, ShoppingCart, CheckCircle2, XCircle } from 'lucide-react';
 
 const OrderStats: React.FC = () => {
   const { orderStats } = useOrderStore();
@@ -21,15 +21,12 @@ const OrderStats: React.FC = () => {
                 </div>
                 <div className="ml-3">
                   <p className="text-sm font-medium text-gray-900">Monthly Orders</p>
-                  <p className="text-xs text-gray-500">vs last month</p>
+                  <p className="text-xs text-gray-500">this month</p>
                 </div>
               </div>
               <div className="text-right">
                 <p className="text-lg font-semibold text-gray-900">{orderStats.monthlyOrders}</p>
-                <p className="flex items-center text-sm text-green-600">
-                  <TrendingUp className="h-4 w-4 mr-1" />
-                  +12.5%
-                </p>
+                
               </div>
             </div>
 
@@ -40,17 +37,14 @@ const OrderStats: React.FC = () => {
                 </div>
                 <div className="ml-3">
                   <p className="text-sm font-medium text-gray-900">Monthly Revenue</p>
-                  <p className="text-xs text-gray-500">vs last month</p>
+                  <p className="text-xs text-gray-500">this month</p>
                 </div>
               </div>
               <div className="text-right">
                 <p className="text-lg font-semibold text-gray-900">
                   Rs. {orderStats.monthlyRevenue.toLocaleString()}
                 </p>
-                <p className="flex items-center text-sm text-red-600">
-                  <TrendingDown className="h-4 w-4 mr-1" />
-                  -2.3%
-                </p>
+                
               </div>
             </div>
           </div>
