@@ -47,14 +47,28 @@ import RouteOptimization from './pages/routes/RouteOptimization';
 import { useAuthStore } from './lib/auth';
 import { UserRole } from './types';
 
-const LoadingSpinner = () => (
-  <div className="flex items-center justify-center h-screen">
-    <div className="text-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto" />
-      <p className="mt-4 text-gray-600">Loading...</p>
+const LoadingSpinner = () => {
+  const [slow, setSlow] = React.useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 7000); return () => clearTimeout(t); }, []);
+  const reset = () => {
+    try { Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); } catch { /* ignore */ }
+    window.location.href = '/login';
+  };
+  return (
+    <div className="flex items-center justify-center h-screen">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto" />
+        <p className="mt-4 text-gray-600">Loading...</p>
+        {slow && (
+          <div className="mt-4">
+            <p className="text-sm text-gray-500 mb-2">Taking too long?</p>
+            <button onClick={reset} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">Reset session &amp; go to login</button>
+          </div>
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, isLoading, checkSession } = useAuthStore();

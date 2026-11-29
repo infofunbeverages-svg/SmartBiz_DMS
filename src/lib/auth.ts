@@ -29,20 +29,34 @@ const mapProfileToUser = (
   updatedAt:        new Date().toISOString(),
 });
 
+/** Wipes any stored Supabase session (synchronously, never waits on the auth lock). */
+const purgeStoredSession = () => {
+  try { Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ }
+};
+
+/** If the auth client is stuck (stale token / lock), clear the token and reload ONCE so the user lands on the login page. */
+const hardResetOnce = () => {
+  purgeStoredSession();
+  try {
+    if (!sessionStorage.getItem('sb_hard_reset')) {
+      sessionStorage.setItem('sb_hard_reset', '1');
+      window.location.reload();
+    }
+  } catch { /* ignore */ }
+};
+
 /** Reads the session but never hangs, and wipes a broken/stale token ("Invalid Refresh Token") so the user just gets the login page. */
 const getSessionSafe = async () => {
   try {
     const res = await Promise.race([
       supabase.auth.getSession(),
-      new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Refresh Token timeout')), 8000)),
+      new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Refresh Token timeout')), 6000)),
     ]);
     if (res.error && /refresh token/i.test(res.error.message || '')) throw res.error;
     return res;
   } catch (e) {
-    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
-    try {
-      Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k));
-    } catch { /* ignore */ }
+    purgeStoredSession();
+    void supabase.auth.signOut({ scope: 'local' }).catch(() => {}); // fire-and-forget: awaiting it can hang
     return { data: { session: null }, error: e as Error };
   }
 };
@@ -70,6 +84,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Only show the full-screen loader on the first check; re-checks must not unmount the page (caused endless 'Loading...' on admin pages)
     if (!get().isAuthenticated) set({ isLoading: true });
     set({ profileDebug: null });
+    // watchdog: if anything below hangs, never leave the user on an endless spinner
+    const watchdog = setTimeout(() => {
+      if (get().isLoading) { set({ user: null, isAuthenticated: false, isLoading: false }); hardResetOnce(); }
+    }, 12000);
     try {
       const { data: { session }, error: sessionError } = await getSessionSafe();
       if (sessionError || !session?.user) {
@@ -121,6 +139,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (err) {
       set({ profileDebug: `CATCH: ${(err as Error)?.message}` });
       set({ user: null, isAuthenticated: false, isLoading: false });
+    } finally {
+      clearTimeout(watchdog);
+      if (get().isAuthenticated) { try { sessionStorage.removeItem('sb_hard_reset'); } catch { /* ignore */ } }
     }
   },
 
