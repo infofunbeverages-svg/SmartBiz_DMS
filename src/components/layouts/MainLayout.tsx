@@ -234,7 +234,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>All rights reserved Smartbiz DMS 2026 <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">Terms &amp; conditions</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">Privacy Policy</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">build 2026-11-30-r4</span></p>
+            <p>All rights reserved Smartbiz DMS 2026 <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">Terms &amp; conditions</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">Privacy Policy</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">Build 5 · Nov 2026</span></p>
           </div>
         </footer>
       </div>
