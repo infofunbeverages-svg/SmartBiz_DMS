@@ -6,7 +6,7 @@ import { UserRole } from '../../types/user';
 
 const LISTS: [string, string][] = [
   ['LOST_CALL_REASON', 'Lost call reasons'], ['COMPLAINT_TYPE', 'Complaint types'], ['COMPLAINT_REASON', 'Complaint reasons'],
-  ['RECOMMENDED_ACTION', 'Recommended actions'], ['EXPENSE_CATEGORY', 'Expense categories'], ['LEAVE_TYPE', 'Leave types'],
+  ['RECOMMENDED_ACTION', 'Recommended actions'], ['EXPENSE_CATEGORY', 'Expense categories'], ['LEAVE_TYPE', 'Leave types'], ['REMINDER_REASON', 'Reminder reasons'],
 ];
 interface Row { id: string; company_id: string | null; label: string; active: boolean; sort_order: number }
 

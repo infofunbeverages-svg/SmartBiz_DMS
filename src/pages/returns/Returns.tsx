@@ -25,7 +25,7 @@ const Returns: React.FC = () => {
   const { user } = useAuthStore();
   const isAdmin = !!user && ([UserRole.SUPER_ADMIN, UserRole.ADMIN] as string[]).includes(user.role);
   const canCancel = !!user && CANCELLERS.includes(user.role);
-  const [tab, setTab] = useState<'LIST' | 'NEW' | 'REPORT'>('LIST');
+  const [tab, setTab] = useState<'LIST' | 'NEW' | 'REPORT'>(new URLSearchParams(window.location.search).get('shop') ? 'NEW' : 'LIST');
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [agencies, setAgencies] = useState<Agency[]>([]);
   const [agencyId, setAgencyId] = useState(user?.agencyId || '');

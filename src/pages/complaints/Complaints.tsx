@@ -39,7 +39,7 @@ const Complaints: React.FC = () => {
   const reasons = useLookups('COMPLAINT_REASON');
   const actions = useLookups('RECOMMENDED_ACTION');
 
-  const [tab, setTab] = useState<'LIST' | 'NEW'>('LIST');
+  const [tab, setTab] = useState<'LIST' | 'NEW'>(new URLSearchParams(window.location.search).get('shop') ? 'NEW' : 'LIST');
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [shopNames, setShopNames] = useState<Record<string, string>>({});

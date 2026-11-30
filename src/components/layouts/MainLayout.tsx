@@ -124,6 +124,22 @@ const MainLayout: React.FC = () => {
     },
   ];
 
+  // Sales reps work from one SFA flow only (no separate Orders / Billing / Bookings menus)
+  const R = [UserRole.SALES_REP];
+  const repGroups: NavGroup[] = [{
+    label: 'Sales (SFA)',
+    items: [
+      { to: '/sfa',           icon: <ClipboardList size={20} />, label: 'SFA Home',   roles: R },
+      { to: '/sfa/reminders', icon: <Bell size={20} />,          label: 'Reminders',  roles: R },
+      { to: '/duty',          icon: <Power size={20} />,         label: 'Duty On/Off', roles: R },
+      { to: '/returns',       icon: <Undo2 size={20} />,         label: 'Returns',    roles: R },
+      { to: '/complaints',    icon: <MessageSquareWarning size={20} />, label: 'Complaints', roles: R },
+      { to: '/route-plans',   icon: <CalendarDays size={20} />,  label: 'Route Plans', roles: R },
+      { to: '/shops',         icon: <Store size={20} />,         label: 'Shops',      roles: R },
+    ],
+  }];
+  const visibleGroups = user?.role === UserRole.SALES_REP ? repGroups : navGroups;
+
   const handleLogout = () => { logout(); navigate('/login'); };
 
   if (!user) return <Outlet />;
@@ -158,7 +174,7 @@ const MainLayout: React.FC = () => {
           <div className="overflow-y-auto max-h-[calc(100vh-200px)] sidebar-scroll">
             <style>{`.sidebar-scroll { scrollbar-width: thin; scrollbar-color: #4b5563 rgba(30,64,175,0.1); } .sidebar-scroll::-webkit-scrollbar { width: 6px; } .sidebar-scroll::-webkit-scrollbar-track { background: rgba(30,64,175,0.1); } .sidebar-scroll::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }`}</style>
             <nav className="px-2 space-y-6">
-              {navGroups.map((group, gi) => {
+              {visibleGroups.map((group, gi) => {
                 const filtered = group.items.filter(item => hasPermission(item.roles));
                 if (!filtered.length) return null;
                 return (

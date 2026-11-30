@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Power, Camera, QrCode, Gauge, MapPin, CheckCircle2, AlertCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
+import SelfieCapture from '../../components/SelfieCapture';
 
 type Method = 'SELFIE' | 'QR';
 interface DutyLog {
@@ -165,11 +166,7 @@ const DutyOnOff: React.FC = () => {
         </div>
 
         {method === 'SELFIE' ? (
-          <div>
-            <input type="file" accept="image/*" capture="user" onChange={e => setSelfie(e.target.files?.[0] || null)}
-              className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-sky-50 file:px-4 file:py-2.5 file:font-semibold file:text-blue-700" />
-            {selfie && <img src={URL.createObjectURL(selfie)} alt="selfie" className="mt-3 h-40 w-40 object-cover rounded-2xl border" />}
-          </div>
+          <SelfieCapture onCapture={setSelfie} />
         ) : (
           <div className="space-y-3">
             {scanning ? (

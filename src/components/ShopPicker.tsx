@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { QrCode, Search, Store, Lock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../lib/auth';
@@ -22,6 +23,15 @@ const ShopPicker: React.FC<Props> = ({ onSelect }) => {
   const [scanning, setScanning] = useState(false);
   const [manual, setManual] = useState('');
   const [err, setErr] = useState('');
+  const [params] = useSearchParams();
+  const urlShop = params.get('shop');
+
+  // opened from the SFA shop menu (?shop=ID): select that shop straight away
+  useEffect(() => {
+    if (!urlShop) return;
+    supabase.from('shops').select('*').eq('id', urlShop).maybeSingle().then(({ data }) => { if (data) onSelect(data as PickerShop); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlShop]);
 
   useEffect(() => {
     (async () => {

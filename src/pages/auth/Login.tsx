@@ -13,6 +13,8 @@ const Login: React.FC = () => {
   const [keep, setKeep] = useState(true);
   const { login, isAuthenticated, isLoading, error, checkSession } = useAuthStore();
 
+  const [reason] = useState(() => { try { const r = sessionStorage.getItem('logout_reason'); sessionStorage.removeItem('logout_reason'); return r; } catch { return null; } });
+
   useEffect(() => {
     checkSession();
   }, [checkSession]);
@@ -32,6 +34,12 @@ const Login: React.FC = () => {
           Enter your username (or email) and password below to log into your account
         </p>
       </div>
+
+      {reason && (
+        <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+          {reason === 'idle' ? 'You were logged out because of inactivity. Please sign in again.' : 'For security, please sign in again.'}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">

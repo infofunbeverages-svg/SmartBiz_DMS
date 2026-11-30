@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { User, UserRole } from '../types';
 import { supabase } from './supabase';
 import { toLoginEmail } from './loginName';
+import { isAutoLogoutRole, wasBrowserClosed } from './autoLogout';
 
 const normalizeRole = (role: string | null | undefined): UserRole => {
   if (!role) return UserRole.SALES_REP;
@@ -82,7 +83,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   checkSession: async () => {
     // Only show the full-screen loader on the first check; re-checks must not unmount the page (caused endless 'Loading...' on admin pages)
-    if (!get().isAuthenticated) set({ isLoading: true });
+    const wasAuthenticated = get().isAuthenticated;
+    if (!wasAuthenticated) set({ isLoading: true });
     set({ profileDebug: null });
     // watchdog: if anything below hangs, never leave the user on an endless spinner
     const watchdog = setTimeout(() => {
@@ -139,6 +141,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (err) {
       set({ profileDebug: `CATCH: ${(err as Error)?.message}` });
       set({ user: null, isAuthenticated: false, isLoading: false });
+      // Office users (not reps) must log in again after the browser was closed
+      const u = get().user;
+      if (!wasAuthenticated && u && isAutoLogoutRole(u.role) && wasBrowserClosed()) {
+        try { sessionStorage.setItem('logout_reason', 'closed'); } catch { /* ignore */ }
+        await get().logout();
+      }
     } finally {
       clearTimeout(watchdog);
       if (get().isAuthenticated) { try { sessionStorage.removeItem('sb_hard_reset'); } catch { /* ignore */ } }

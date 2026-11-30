@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
 export type LookupKey =
-  | 'LOST_CALL_REASON' | 'COMPLAINT_TYPE' | 'COMPLAINT_REASON' | 'RECOMMENDED_ACTION' | 'EXPENSE_CATEGORY' | 'LEAVE_TYPE';
+  | 'LOST_CALL_REASON' | 'COMPLAINT_TYPE' | 'COMPLAINT_REASON' | 'RECOMMENDED_ACTION' | 'EXPENSE_CATEGORY' | 'LEAVE_TYPE' | 'REMINDER_REASON';
 
 /** Active labels of an editable master list (company entries add to the global defaults). */
 export const useLookups = (key: LookupKey) => {

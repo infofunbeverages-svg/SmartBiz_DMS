@@ -10,12 +10,16 @@ import { Product } from '../../../types/inventory';
 import { BookingItem } from '../../../types/sfa';
 import ShopPicker, { PickerShop } from '../../../components/ShopPicker';
 import { supabase } from '../../../lib/supabase';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 interface Props { onSaved: () => void; }
 
 const BookingEntry: React.FC<Props> = ({ onSaved }) => {
   const { user } = useAuthStore();
   const { getCurrentLocation } = useSFAStore();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const fromSfa = params.get('from') === 'sfa';
 
   const [products, setProducts]     = useState<Product[]>([]);
   const [shopId, setShopId]         = useState('');
@@ -125,8 +129,20 @@ const BookingEntry: React.FC<Props> = ({ onSaved }) => {
         notes: notes || undefined,
         status: 'PENDING',
       });
+      // an order makes the visit productive (once per shop per day; more orders are still allowed)
+      if (user?.role === 'SALES_REP' && shop) {
+        const d = new Date(); const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const { data: ex } = await supabase.from('sfa_visits').select('id').eq('sales_rep_id', user.id).eq('shop_id', shop.id).eq('visit_date', day).eq('status', 'PRODUCTIVE').limit(1);
+        if (!ex || ex.length === 0) {
+          await supabase.from('sfa_visits').insert({
+            company_id: shop.company_id || user.companyId, sales_rep_id: user.id, agency_id: shop.agency_id || user.agencyId || null,
+            route_id: shop.route_id, shop_id: shop.id, visit_date: day, visit_time: new Date().toISOString(), status: 'PRODUCTIVE',
+            lat: gpsData?.latitude ?? null, lng: gpsData?.longitude ?? null,
+          });
+        }
+      }
       alert('Booking save කළා! ✅');
-      onSaved();
+      if (fromSfa && shop) navigate(`/sfa/shop/${shop.id}`); else onSaved();
     } catch (err) {
       alert('Save error: ' + (err as Error).message);
     } finally {

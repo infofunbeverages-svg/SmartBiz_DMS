@@ -44,6 +44,11 @@ import POSDashboard from './pages/pos/Dashboard';
 import ReportsDashboard from './pages/reports/Dashboard';
 import RouteOptimization from './pages/routes/RouteOptimization';
 
+import SfaHome from './pages/sfa/SfaHome';
+import ShopMenu from './pages/sfa/ShopMenu';
+import Reminders from './pages/sfa/Reminders';
+import ReminderWatcher from './components/ReminderWatcher';
+import { AutoLogout } from './lib/autoLogout';
 import { useAuthStore } from './lib/auth';
 import { UserRole } from './types';
 
@@ -76,7 +81,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   // only block the screen on the very first check; later re-checks must never unmount the page
   if (isLoading && !isAuthenticated) return <LoadingSpinner />;
   if (!isAuthenticated) return <Navigate to="/login" />;
-  return <>{children}</>;
+  return <><AutoLogout /><ReminderWatcher />{children}</>;
 };
 
 const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -132,6 +137,9 @@ function App() {
           <Route path="agency-stock"  element={<AgencyStock />} />
           <Route path="route-plans"   element={<RoutePlans />} />
           <Route path="visits"        element={<ShopVisits />} />
+          <Route path="sfa"           element={<SfaHome />} />
+          <Route path="sfa/shop/:id"  element={<ShopMenu />} />
+          <Route path="sfa/reminders" element={<Reminders />} />
           <Route path="shop-qr"       element={<ShopQrCodes />} />
           <Route path="duty"          element={<DutyOnOff />} />
           <Route path="settings"      element={<SettingsDashboard />} />

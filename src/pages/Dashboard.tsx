@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Navigate } from 'react-router-dom';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -200,8 +201,11 @@ const Dashboard: React.FC = () => {
         }
       ];
 
+  // sales reps work from the SFA home
+  if (user?.role === UserRole.SALES_REP) return <Navigate to="/sfa" replace />;
+
   if (isLoading) {
-    return (
+  return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
