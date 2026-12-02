@@ -27,6 +27,8 @@ import Complaints from './pages/complaints/Complaints';
 import MasterLists from './pages/settings/MasterLists';
 import Returns from './pages/returns/Returns';
 import Billing from './pages/billing/Billing';
+import Deliveries from './pages/billing/Deliveries';
+import MyOrders from './pages/sfa/MyOrders';
 import AgencyStock from './pages/billing/AgencyStock';
 import RoutePlans from './pages/routeplans/RoutePlans';
 import ShopVisits from './pages/visits/ShopVisits';
@@ -134,6 +136,8 @@ function App() {
           <Route path="master-lists"  element={<MasterLists />} />
           <Route path="returns"       element={<Returns />} />
           <Route path="billing"       element={<Billing />} />
+          <Route path="deliveries"    element={<Deliveries />} />
+          <Route path="sfa/orders"    element={<MyOrders />} />
           <Route path="agency-stock"  element={<AgencyStock />} />
           <Route path="route-plans"   element={<RoutePlans />} />
           <Route path="visits"        element={<ShopVisits />} />

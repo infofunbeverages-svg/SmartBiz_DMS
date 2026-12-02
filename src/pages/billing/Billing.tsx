@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, FileDown, Ban, Trash2, AlertCircle, CheckCircle2, ArrowLeft, Receipt } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { supabase } from '../../lib/supabase';
@@ -12,7 +13,7 @@ interface StockRow { product_id: string; qty_on_hand: number; qty_reserved: numb
 interface Invoice {
   id: string; invoice_no: string; customer_id: string; agency_id: string | null; date: string;
   total_amount: number; discount: number; tax: number; net_amount: number; payment_method: string;
-  payment_status: string; returned_amount?: number | null; status: string | null; vat_applied: boolean | null; vat_rate: number | null; created_at: string;
+  payment_status: string; printed_at?: string | null; print_count?: number | null; returned_amount?: number | null; status: string | null; vat_applied: boolean | null; vat_rate: number | null; created_at: string;
 }
 interface BookingRow { id: string; booking_number: string; shop_id: string | null; booking_date: string; total_amount: number }
 interface Line { product_id: string; name: string; code: string; quantity: number; price: number; discount: number; is_free: boolean; booked: number; disc_pct: boolean }
@@ -51,6 +52,8 @@ const Billing: React.FC = () => {
 
   const agency = agencies.find(a => a.id === agencyId);
   const direct = agency?.order_type === 'DIRECT_DELIVERY';
+  const [params, setParams] = useSearchParams();
+  const openedFromLink = useRef(false);
 
   const loadBase = useCallback(async () => {
     const [a, p, i] = await Promise.all([
@@ -110,6 +113,19 @@ const Billing: React.FC = () => {
     return s ? Number(s.qty_on_hand) - Number(s.qty_reserved) : 0;
   };
   const maxFor = (l: Line) => (agency?.track_stock && !agency?.allow_out_of_stock ? available(l.product_id) + l.booked : Infinity);
+
+  // opened from "Deliver & bill" on the Deliveries page: /billing?booking=ID&agency=ID
+  useEffect(() => {
+    const bid = params.get('booking');
+    if (!bid || openedFromLink.current || !agencies.length) return;
+    openedFromLink.current = true;
+    (async () => {
+      const ag = params.get('agency'); if (ag) setAgencyId(ag);
+      const { data } = await supabase.from('bookings').select('id, booking_number, shop_id, booking_date, total_amount').eq('id', bid).maybeSingle();
+      setParams({}, { replace: true });
+      if (data) { setView('NEW'); await pickBooking(data as BookingRow); }
+    })();
+  }, [agencies, params]); // eslint-disable-line
 
   const resetNew = () => { setBooking(null); setShop(null); setLines([]); setVat(false); setMethod('CASH'); setBillDiscount(''); setBillDiscPct(false); setAddProduct(''); setAddQty('1'); };
 
@@ -202,6 +218,8 @@ const Billing: React.FC = () => {
     if (b.vat_applied) row(`VAT ${b.vat_rate}%`, Number(b.tax).toFixed(2));
     row('NET TOTAL', Number(b.net_amount).toFixed(2), true);
     doc.save(`${b.invoice_no}.pdf`);
+    await supabase.rpc('mark_printed', { p_kind: 'invoice', p_ids: [b.id] });
+    loadBase();
   };
 
   const field = 'h-11 rounded-xl border border-slate-200 px-3 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500';
@@ -224,10 +242,10 @@ const Billing: React.FC = () => {
         {bills.map(b => {
           const cancelled = b.status === 'CANCELLED';
           return (
-            <div key={b.id} className={`card p-4 ${cancelled ? 'opacity-60' : ''}`}>
+            <div key={b.id} className={`card p-4 border-l-4 ${cancelled ? 'opacity-60 border-l-slate-300' : b.printed_at ? 'border-l-emerald-400' : 'border-l-amber-400'}`}>
               <div className="flex flex-wrap justify-between gap-2">
                 <div>
-                  <div className="font-bold text-slate-900 flex items-center gap-2"><Receipt size={16} /> {b.invoice_no}</div>
+                  <div className="font-bold text-slate-900 flex items-center gap-2"><Receipt size={16} /> {b.invoice_no}{!cancelled && <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${b.printed_at ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{b.printed_at ? `Printed ×${b.print_count || 1}` : 'Not printed'}</span>}</div>
                   <div className="text-sm text-slate-500">{shopNames[b.customer_id] || '—'} · {b.date}{Number(b.returned_amount) > 0 && <span className="text-amber-700"> · Returned {money(Number(b.returned_amount))}</span>}</div>
                 </div>
                 <div className="text-right">
