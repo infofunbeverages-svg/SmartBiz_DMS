@@ -40,6 +40,7 @@ const SalesReports: React.FC = () => {
   const [shopNames, setShopNames] = useState<Record<string, string>>({});
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [channel, setChannel] = useState('');
   const [lost, setLost] = useState<{ reason: string; n: number }[]>([]);
   const [visitTotals, setVisitTotals] = useState({ total: 0, productive: 0 });
 
@@ -88,10 +89,12 @@ const SalesReports: React.FC = () => {
 
   const shownBills = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return bills.filter(b => (!status || (b.status || 'ACTIVE') === status) &&
+    return bills.filter(b => (!status || (b.status || 'ACTIVE') === status) && (!channel || ((b as any).channel || 'AGENCY') === channel) &&
       (!q || b.invoice_no.toLowerCase().includes(q) || (shopNames[b.customer_id] || '').toLowerCase().includes(q)));
-  }, [bills, search, status, shopNames]);
+  }, [bills, search, status, channel, shopNames]);
   const billTotal = shownBills.filter(b => b.status !== 'CANCELLED').reduce((t, b) => t + Number(b.net_amount), 0);
+  const agencySalesTotal = shownBills.filter(b => b.status !== 'CANCELLED' && ((b as any).channel || 'AGENCY') === 'AGENCY').reduce((t, b) => t + Number(b.net_amount), 0);
+  const repSalesTotal = billTotal - agencySalesTotal;
 
   const field = 'h-11 rounded-xl border border-slate-200 px-3 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500';
   const Row = ({ k, v, bold, neg }: { k: string; v: string; bold?: boolean; neg?: boolean }) => (
@@ -200,11 +203,12 @@ const SalesReports: React.FC = () => {
             <div className="relative sm:col-span-2"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search invoice no or shop" className={field + ' w-full pl-9'} /></div>
             <select value={status} onChange={e => setStatus(e.target.value)} className={field}><option value="">All bills</option><option value="ACTIVE">Active</option><option value="CANCELLED">Cancelled</option></select>
+            <select value={channel} onChange={e => setChannel(e.target.value)} className={field}><option value="">Agency + Rep sales</option><option value="AGENCY">Agency sales (Owner / Clerk)</option><option value="REP">Rep sales</option></select>
           </div>
           <div className="flex items-center justify-between text-sm text-slate-600">
-            <span>{shownBills.length} bills · total <b>Rs. {money(billTotal)}</b></span>
-            <button onClick={() => download(`bills_${from}_${to}.csv`, [['Invoice', 'Date', 'Shop', 'Total', 'Discount', 'VAT', 'Net', 'Payment', 'Pay status', 'Status', 'Returned'],
-              ...shownBills.map(b => [b.invoice_no, b.date, shopNames[b.customer_id] || '', b.total_amount, b.discount, b.tax, b.net_amount, b.payment_method, b.payment_status, b.status || 'ACTIVE', b.returned_amount || 0])])}
+            <span>{shownBills.length} bills · total <b>Rs. {money(billTotal)}</b> · Agency <b>Rs. {money(agencySalesTotal)}</b> · Rep <b>Rs. {money(repSalesTotal)}</b></span>
+            <button onClick={() => download(`bills_${from}_${to}.csv`, [['Invoice', 'Date', 'Shop', 'Total', 'Discount', 'VAT', 'Net', 'Payment', 'Pay status', 'Status', 'Returned', 'Sale type'],
+              ...shownBills.map(b => [b.invoice_no, b.date, shopNames[b.customer_id] || '', b.total_amount, b.discount, b.tax, b.net_amount, b.payment_method, b.payment_status, b.status || 'ACTIVE', b.returned_amount || 0, (b as any).channel === 'REP' ? 'Rep sale' : 'Agency sale'])])}
               className="h-9 px-3 rounded-xl border border-slate-300 text-sm font-semibold flex items-center gap-1"><Download size={15} /> CSV</button>
           </div>
           <div className="card divide-y divide-slate-100">
@@ -212,7 +216,7 @@ const SalesReports: React.FC = () => {
             {shownBills.map(b => (
               <div key={b.id} className={`px-4 py-3 flex justify-between gap-3 ${b.status === 'CANCELLED' ? 'opacity-50' : ''}`}>
                 <div className="min-w-0"><div className="font-semibold text-slate-900">{b.invoice_no}</div>
-                  <div className="text-xs text-slate-500 truncate">{shopNames[b.customer_id] || '—'} · {b.date} · {b.payment_method} {b.payment_status}{Number(b.returned_amount) > 0 && ` · returned ${money(Number(b.returned_amount))}`}</div></div>
+                  <div className="text-xs text-slate-500 truncate">{shopNames[b.customer_id] || '—'} · {b.date} · {(b as any).channel === 'REP' ? 'Rep sale' : 'Agency sale'} · {b.payment_method} {b.payment_status}{Number(b.returned_amount) > 0 && ` · returned ${money(Number(b.returned_amount))}`}</div></div>
                 <div className="text-right"><div className="font-bold">Rs. {money(b.net_amount)}</div>{b.status === 'CANCELLED' && <div className="text-xs text-red-600 font-semibold">CANCELLED</div>}</div>
               </div>
             ))}

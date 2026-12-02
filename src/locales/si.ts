@@ -35,7 +35,7 @@ export const si: Record<string, string> = {
   "Terms &amp; conditions": "නියම සහ කොන්දේසි",
   "Privacy Policy": "රහස්‍යතා ප්‍රතිපත්තිය",
   "All rights reserved Smartbiz DMS 2026": "සියලුම හිමිකම් ඇවිරිණි — Smartbiz DMS 2026",
-  "Build 7 · Nov 2026": "Build 6 · 2026 නොවැ",
+  "Build 8 · Nov 2026": "Build 6 · 2026 නොවැ",
   "Sign in": "ඇතුල් වන්න",
   "Password": "මුරපදය",
   "Username or Email": "පරිශීලක නාමය හෝ ඊමේල්",
@@ -193,4 +193,7 @@ export const si: Record<string, string> = {
   "Not printed yet": "තවම මුද්‍රණය කර නැත",
   "{n} orders are not printed yet": "ඇණවුම් {n}ක් තවම මුද්‍රණය කර නැත",
   "No orders.": "ඇණවුම් නැත.",
+  "Sell (SFA)": "විකුණන්න (SFA)",
+  "Choose a shop to create a bill.": "බිල්පතක් සෑදීමට කඩයක් තෝරන්න.",
+  "Create bill": "බිල්පත සාදන්න",
 };

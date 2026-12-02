@@ -14,6 +14,7 @@ const SfaHome: React.FC = () => {
   const { t } = useI18n();
   const { user } = useAuthStore();
   const navigate = useNavigate();
+  const isRep = user?.role === 'SALES_REP';
   const [shops, setShops] = useState<any[]>([]);
   const [visits, setVisits] = useState<any[]>([]);
   const [routes, setRoutes] = useState<any[]>([]);
@@ -110,7 +111,7 @@ const SfaHome: React.FC = () => {
   };
 
   const openShop = (id: string) => {
-    if (!tour) return setMsg({ type: 'err', text: t('Start your sales tour first.') });
+    if (isRep && !tour) return setMsg({ type: 'err', text: t('Start your sales tour first.') });
     navigate(`/sfa/shop/${id}`);
   };
 
@@ -127,6 +128,21 @@ const SfaHome: React.FC = () => {
 
   return (
     <div className="p-4 md:p-6 max-w-2xl mx-auto space-y-4">
+      {!isRep && (
+        <>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">{t('Sell (SFA)')}</h1>
+            <p className="text-sm text-slate-500">{t('Choose a shop to create a bill.')}</p>
+          </div>
+          {msg && (
+            <div className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+              {msg.type === 'ok' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />} {msg.text}
+            </div>
+          )}
+        </>
+      )}
+      {isRep && (
+        <>
       <div className="rounded-3xl p-5 text-white bg-gradient-to-br from-[#162f55] to-[#0a1730] shadow-lg">
         <div className="text-sm opacity-80">{t('Hello')} {user?.name || ''} · {today()}</div>
         <div className="mt-1 flex gap-6">
@@ -176,6 +192,9 @@ const SfaHome: React.FC = () => {
           )}
           <button disabled={busy} onClick={startTour} className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold disabled:opacity-60">{busy ? t('Please wait…') : t('Start tour')}</button>
         </div>
+      )}
+
+        </>
       )}
 
       <div className="card p-4 space-y-3">

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ShoppingCart, XCircle, Undo2, MessageSquareWarning, Bell, Receipt, MapPin, CheckCircle2, AlertCircle, Phone } from 'lucide-react';
+import { ArrowLeft, FilePlus2, ShoppingCart, XCircle, Undo2, MessageSquareWarning, Bell, Receipt, MapPin, CheckCircle2, AlertCircle, Phone } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { distanceMeters, getPosition } from '../../lib/geo';
@@ -17,6 +17,7 @@ const ShopMenu: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const lostReasons = useLookups('LOST_CALL_REASON');
+  const isRep = user?.role === 'SALES_REP';
 
   const [shop, setShop] = useState<any | null>(null);
   const [agency, setAgency] = useState<any | null>(null);
@@ -46,7 +47,7 @@ const ShopMenu: React.FC = () => {
   }, [user, id]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { getPosition().then(p => setPos({ lat: p.coords.latitude, lng: p.coords.longitude })).catch(e => setMsg({ type: 'err', text: e.message })); }, []);
+  useEffect(() => { if (!isRep) return; getPosition().then(p => setPos({ lat: p.coords.latitude, lng: p.coords.longitude })).catch(e => setMsg({ type: 'err', text: e.message })); }, []);
 
   const lostDone = visits.some(v => v.status === 'UNPRODUCTIVE');
   const ordered = visits.some(v => v.status === 'PRODUCTIVE');
@@ -106,14 +107,14 @@ const ShopMenu: React.FC = () => {
           <div className="rounded-xl bg-slate-50 p-3"><div className="text-slate-500">{t('Outstanding')}</div><div className="font-bold">Rs. {Number(shop.outstanding || 0).toLocaleString()}</div></div>
           <div className="rounded-xl bg-slate-50 p-3"><div className="text-slate-500">{t('Credit limit')}</div><div className="font-bold">{Number(shop.credit_limit || 0) > 0 ? `Rs. ${Number(shop.credit_limit).toLocaleString()}` : t('No limit')}</div></div>
         </div>
-        <div className={`rounded-xl p-3 text-sm flex items-start gap-2 ${distance == null ? 'bg-slate-50 text-slate-600' : distance <= MAX_DISTANCE_M ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+        {isRep && <div className={`rounded-xl p-3 text-sm flex items-start gap-2 ${distance == null ? 'bg-slate-50 text-slate-600' : distance <= MAX_DISTANCE_M ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
           <MapPin size={16} className="mt-0.5" />
           <div className="flex-1">
             {!pos ? t('Getting your GPS location…') : shop.lat == null ? t('This shop has no saved location yet.')
               : distance! <= MAX_DISTANCE_M ? t('You are at the shop ({d} m).', { d: distance! }) : t("You are {d} m away from the shop's saved location.", { d: distance! })}
             {pos && shop.lat == null && <button onClick={saveShopLocation} className="ml-2 font-semibold underline">{t('Save my location as the shop location')}</button>}
           </div>
-        </div>
+        </div>}
         {(ordered || lostDone) && (
           <div className="flex flex-wrap gap-2 text-xs font-semibold">
             {ordered && <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">{t('Order placed today')}</span>}
@@ -128,6 +129,7 @@ const ShopMenu: React.FC = () => {
         </div>
       )}
 
+      {isRep && (
       <div className="grid grid-cols-2 gap-3">
         <button className={act} onClick={() => navigate(`/bookings/new?shop=${shop.id}&from=sfa`)}><ShoppingCart size={26} className="text-emerald-600" />{agency?.order_type === 'DIRECT_DELIVERY' ? t('Order') : t('Place order')}</button>
         <button className={act} disabled={lostDone} onClick={() => setShowLost(s => !s)}><XCircle size={26} className="text-amber-600" />{lostDone ? t('Lost call done') : t('Lost call')}</button>
@@ -136,6 +138,15 @@ const ShopMenu: React.FC = () => {
         <button className={act} onClick={() => setReminder({})}><Bell size={26} className="text-purple-600" />{t('Reminder')}</button>
         <button className={act} onClick={openBills}><Receipt size={26} className="text-slate-600" />{t('Previous bills')}</button>
       </div>
+      )}
+      {!isRep && (
+        <div className="grid grid-cols-2 gap-3">
+          <button className={act + ' col-span-2'} onClick={() => navigate(`/billing?shop=${shop.id}`)}><FilePlus2 size={26} className="text-emerald-600" />{t('Create bill')}</button>
+          <button className={act} onClick={() => navigate(`/returns?shop=${shop.id}`)}><Undo2 size={26} className="text-blue-600" />{t('Return')}</button>
+          <button className={act} onClick={() => navigate(`/complaints?shop=${shop.id}`)}><MessageSquareWarning size={26} className="text-red-600" />{t('Complaint')}</button>
+          <button className={act + ' col-span-2'} onClick={openBills}><Receipt size={26} className="text-slate-600" />{t('Previous bills')}</button>
+        </div>
+      )}
 
       {showLost && !lostDone && (
         <div className="card p-4 space-y-3">

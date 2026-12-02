@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Plus, FileDown, Ban, Trash2, AlertCircle, CheckCircle2, ArrowLeft, Receipt } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { supabase } from '../../lib/supabase';
@@ -13,9 +13,9 @@ interface StockRow { product_id: string; qty_on_hand: number; qty_reserved: numb
 interface Invoice {
   id: string; invoice_no: string; customer_id: string; agency_id: string | null; date: string;
   total_amount: number; discount: number; tax: number; net_amount: number; payment_method: string;
-  payment_status: string; printed_at?: string | null; print_count?: number | null; returned_amount?: number | null; status: string | null; vat_applied: boolean | null; vat_rate: number | null; created_at: string;
+  payment_status: string; printed_at?: string | null; print_count?: number | null; sales_rep_id?: string | null; channel?: string | null; created_by_role?: string | null; returned_amount?: number | null; status: string | null; vat_applied: boolean | null; vat_rate: number | null; created_at: string;
 }
-interface BookingRow { id: string; booking_number: string; shop_id: string | null; booking_date: string; total_amount: number }
+interface BookingRow { id: string; booking_number: string; shop_id: string | null; booking_date: string; total_amount: number; sales_rep_id?: string | null }
 interface Line { product_id: string; name: string; code: string; quantity: number; price: number; discount: number; is_free: boolean; booked: number; disc_pct: boolean }
 
 const CANCELLERS: string[] = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER];
@@ -49,9 +49,19 @@ const Billing: React.FC = () => {
   const [billDiscount, setBillDiscount] = useState('');
   const [billDiscPct, setBillDiscPct] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [forceDirect, setForceDirect] = useState(false);
+  const [attach, setAttach] = useState(false);
+  const [attachRep, setAttachRep] = useState('');
+  const [agencyReps, setAgencyReps] = useState<{ id: string; full_name: string }[]>([]);
+  const [repNames, setRepNames] = useState<Record<string, string>>({});
+  const [attrFor, setAttrFor] = useState<Invoice | null>(null);
+  const [attrRep, setAttrRep] = useState('');
+  const navigate = useNavigate();
 
   const agency = agencies.find(a => a.id === agencyId);
-  const direct = agency?.order_type === 'DIRECT_DELIVERY';
+  const direct = agency?.order_type === 'DIRECT_DELIVERY' || forceDirect;
+  const officeUser = !!user && user.role !== UserRole.SALES_REP;
+  const sellerIsOffice = !!user && (user.role === UserRole.AGENCY_OWNER || user.role === UserRole.AGENCY_CLERK);
   const [params, setParams] = useSearchParams();
   const openedFromLink = useRef(false);
 
@@ -68,6 +78,11 @@ const Billing: React.FC = () => {
     setProducts((p.data as Product[]) || []);
     const inv = (i.data as Invoice[]) || [];
     setBills(inv);
+    const repIds = [...new Set(inv.map(x => x.sales_rep_id).filter(Boolean))] as string[];
+    if (repIds.length) {
+      const { data: rp } = await supabase.from('profiles').select('id, full_name').in('id', repIds);
+      setRepNames(Object.fromEntries((rp || []).map((r: any) => [r.id, r.full_name])));
+    }
     const ids = [...new Set(inv.map(x => x.customer_id).filter(Boolean))];
     if (ids.length) {
       const { data } = await supabase.from('shops').select('id, name').in('id', ids);
@@ -80,7 +95,7 @@ const Billing: React.FC = () => {
     if (!agencyId) return;
     const [st, bk] = await Promise.all([
       supabase.from('agency_stock').select('product_id, qty_on_hand, qty_reserved').eq('agency_id', agencyId),
-      supabase.from('bookings').select('id, booking_number, shop_id, booking_date, total_amount')
+      supabase.from('bookings').select('id, booking_number, shop_id, booking_date, total_amount, sales_rep_id')
         .eq('agency_id', agencyId).is('invoice_id', null).neq('status', 'CANCELLED')
         .or('stock_status.is.null,stock_status.eq.RESERVED').order('created_at', { ascending: false }).limit(100),
     ]);
@@ -88,6 +103,12 @@ const Billing: React.FC = () => {
     setBookings((bk.data as BookingRow[]) || []);
   }, [agencyId]);
   useEffect(() => { if (view === 'NEW') loadAgencyData(); }, [view, loadAgencyData]);
+
+  useEffect(() => {
+    if (!agencyId) return;
+    supabase.from('profiles').select('id, full_name').eq('agency_id', agencyId).eq('role', 'SALES_REP').order('full_name')
+      .then(({ data }) => setAgencyReps((data as any[]) || []));
+  }, [agencyId]);
 
   // VAT availability comes from the agency's company (Settings / Companies page)
   useEffect(() => {
@@ -117,17 +138,29 @@ const Billing: React.FC = () => {
   // opened from "Deliver & bill" on the Deliveries page: /billing?booking=ID&agency=ID
   useEffect(() => {
     const bid = params.get('booking');
+    const sid = params.get('shop');
+    if (sid && !openedFromLink.current && agencies.length) {
+      openedFromLink.current = true;
+      (async () => {
+        const { data: sh } = await supabase.from('shops').select('*').eq('id', sid).maybeSingle();
+        setParams({}, { replace: true });
+        if (!sh) return;
+        setAgencyId((sh as any).agency_id || user?.agencyId || agencies[0].id);
+        resetNew(); setForceDirect(true); setShop(sh as PickerShop); setView('NEW');
+      })();
+      return;
+    }
     if (!bid || openedFromLink.current || !agencies.length) return;
     openedFromLink.current = true;
     (async () => {
       const ag = params.get('agency'); if (ag) setAgencyId(ag);
-      const { data } = await supabase.from('bookings').select('id, booking_number, shop_id, booking_date, total_amount').eq('id', bid).maybeSingle();
+      const { data } = await supabase.from('bookings').select('id, booking_number, shop_id, booking_date, total_amount, sales_rep_id').eq('id', bid).maybeSingle();
       setParams({}, { replace: true });
       if (data) { setView('NEW'); await pickBooking(data as BookingRow); }
     })();
   }, [agencies, params]); // eslint-disable-line
 
-  const resetNew = () => { setBooking(null); setShop(null); setLines([]); setVat(false); setMethod('CASH'); setBillDiscount(''); setBillDiscPct(false); setAddProduct(''); setAddQty('1'); };
+  const resetNew = () => { setAttach(false); setAttachRep(''); setForceDirect(false); setBooking(null); setShop(null); setLines([]); setVat(false); setMethod('CASH'); setBillDiscount(''); setBillDiscPct(false); setAddProduct(''); setAddQty('1'); };
 
   const pickBooking = async (b: BookingRow) => {
     const { data, error } = await supabase.from('booking_items').select('*').eq('booking_id', b.id);
@@ -135,6 +168,7 @@ const Billing: React.FC = () => {
     const { data: sh } = await supabase.from('shops').select('*').eq('id', b.shop_id).maybeSingle();
     setShop(sh as PickerShop | null);
     setBooking(b);
+    setAttach(!!b.sales_rep_id); setAttachRep(b.sales_rep_id || '');
     setLines(((data as any[]) || []).map(it => ({
       product_id: it.inventory_id, name: it.product_name, code: it.product_code || '',
       quantity: Number(it.quantity), price: Number(it.unit_price), discount: Number(it.discount || 0),
@@ -178,10 +212,21 @@ const Billing: React.FC = () => {
     });
     setBusy(false);
     if (error) return setMsg({ type: 'err', text: error.message });
-    setMsg({ type: 'ok', text: 'Bill created' });
+    if (officeUser && data) {
+      const { error: aErr } = await supabase.rpc('set_invoice_attribution', { p_invoice_id: data, p_rep_id: attach && attachRep ? attachRep : null });
+      if (aErr) { setMsg({ type: 'err', text: 'Bill created, but the sale attribution failed: ' + aErr.message }); }
+      else setMsg({ type: 'ok', text: 'Bill created' });
+    } else setMsg({ type: 'ok', text: 'Bill created' });
     resetNew(); setView('LIST'); await loadBase();
     const { data: inv } = await supabase.from('invoices').select('*').eq('id', data).maybeSingle();
     if (inv) billPdf(inv as Invoice);
+  };
+
+  const saveAttribution = async () => {
+    if (!attrFor) return;
+    const { error } = await supabase.rpc('set_invoice_attribution', { p_invoice_id: attrFor.id, p_rep_id: attrRep || null });
+    if (error) return setMsg({ type: 'err', text: error.message });
+    setAttrFor(null); setMsg({ type: 'ok', text: 'Sale attribution updated' }); loadBase();
   };
 
   const cancelBill = async (b: Invoice) => {
@@ -234,7 +279,7 @@ const Billing: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-bold text-slate-900">Billing</h1><p className="text-sm text-slate-500">Invoices for deliveries and direct sales.</p></div>
-        <button onClick={() => { resetNew(); setMsg(null); setView('NEW'); }} className="h-11 px-5 rounded-xl bg-slate-900 text-white font-semibold flex items-center gap-2"><Plus size={18} /> New bill</button>
+        <button onClick={() => { if (sellerIsOffice) { navigate('/sfa'); return; } resetNew(); setMsg(null); setView('NEW'); }} className="h-11 px-5 rounded-xl bg-slate-900 text-white font-semibold flex items-center gap-2"><Plus size={18} /> New bill</button>
       </div>
       {Banner}
       <div className="space-y-3">
@@ -246,7 +291,7 @@ const Billing: React.FC = () => {
               <div className="flex flex-wrap justify-between gap-2">
                 <div>
                   <div className="font-bold text-slate-900 flex items-center gap-2"><Receipt size={16} /> {b.invoice_no}{!cancelled && <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${b.printed_at ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{b.printed_at ? `Printed ×${b.print_count || 1}` : 'Not printed'}</span>}</div>
-                  <div className="text-sm text-slate-500">{shopNames[b.customer_id] || '—'} · {b.date}{Number(b.returned_amount) > 0 && <span className="text-amber-700"> · Returned {money(Number(b.returned_amount))}</span>}</div>
+                  <div className="text-sm text-slate-500">{shopNames[b.customer_id] || '—'} · {b.date} · <span className={b.channel === 'REP' ? 'text-sky-700 font-semibold' : 'text-slate-700 font-semibold'}>{b.channel === 'REP' ? `Rep: ${repNames[b.sales_rep_id || ''] || '—'}` : 'Agency sale'}</span>{Number(b.returned_amount) > 0 && <span className="text-amber-700"> · Returned {money(Number(b.returned_amount))}</span>}</div>
                 </div>
                 <div className="text-right">
                   <div className="text-lg font-extrabold">{money(b.net_amount)}</div>
@@ -257,12 +302,28 @@ const Billing: React.FC = () => {
               </div>
               <div className="mt-3 flex gap-2">
                 <button onClick={() => billPdf(b)} className="h-9 px-3 rounded-xl border border-slate-300 text-sm font-semibold flex items-center gap-1"><FileDown size={15} /> PDF</button>
+                {officeUser && !cancelled && <button onClick={() => { setAttrFor(b); setAttrRep(b.sales_rep_id || ''); }} className="h-9 px-3 rounded-xl border border-slate-300 text-sm font-semibold">Sale: rep / agency</button>}
                 {canCancel && !cancelled && <button onClick={() => cancelBill(b)} className="h-9 px-3 rounded-xl border border-red-300 text-red-700 text-sm font-semibold flex items-center gap-1"><Ban size={15} /> Cancel bill</button>}
               </div>
             </div>
           );
         })}
       </div>
+      {attrFor && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3">
+            <div className="font-bold text-slate-900">Sale attribution — {attrFor.invoice_no}</div>
+            <select value={attrRep} onChange={e => setAttrRep(e.target.value)} className="w-full h-11 rounded-xl border border-slate-200 px-3 bg-white">
+              <option value="">Agency sale (not counted for any rep)</option>
+              {agencyReps.map(r => <option key={r.id} value={r.id}>Count for {r.full_name}</option>)}
+            </select>
+            <div className="flex gap-2">
+              <button onClick={() => setAttrFor(null)} className="flex-1 h-11 rounded-xl border border-slate-300 font-semibold">Cancel</button>
+              <button onClick={saveAttribution} className="flex-1 h-11 rounded-xl bg-slate-900 text-white font-semibold">Save</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -361,6 +422,22 @@ const Billing: React.FC = () => {
             <div><label className="text-xs text-slate-500 flex items-center gap-1">Bill discount
                 <button type="button" onClick={() => setBillDiscPct(!billDiscPct)} className="ml-1 px-2 rounded-md bg-slate-100 font-semibold text-slate-700">{billDiscPct ? '%' : 'Rs.'}</button></label>
               <input type="number" min={0} value={billDiscount} onChange={e => setBillDiscount(e.target.value)} className={field + ' w-full'} /></div>
+
+            {officeUser && (
+              <div className="rounded-xl border border-slate-200 p-3 space-y-2">
+                <label className="flex items-center justify-between text-sm font-medium">
+                  <span>{attach ? 'Count this sale for a sales rep' : 'Agency sale (not counted for any rep)'}</span>
+                  <input type="checkbox" className="h-5 w-5" checked={attach} onChange={e => setAttach(e.target.checked)} />
+                </label>
+                {attach && (
+                  <select value={attachRep} onChange={e => setAttachRep(e.target.value)} className={field + ' w-full'}>
+                    <option value="">Select rep…</option>
+                    {agencyReps.map(r => <option key={r.id} value={r.id}>{r.full_name}</option>)}
+                  </select>
+                )}
+                <p className="text-xs text-slate-500">You can change this later from the bill list.</p>
+              </div>
+            )}
 
             <div className="rounded-xl bg-slate-50 p-4 text-sm space-y-1">
               <div className="flex justify-between"><span>Sub total</span><span>{money(subtotal)}</span></div>
