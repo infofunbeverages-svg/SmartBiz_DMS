@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../lib/auth';
 import { useLookups } from '../lib/lookups';
+import { useI18n } from '../lib/i18n';
 
 interface Props {
   shopId: string; shopName: string; agencyId?: string | null;
@@ -17,6 +18,7 @@ const nextSaturday = () => { const d = new Date(); d.setDate(d.getDate() + ((6 -
 
 /** Add a reminder against a shop (from a lost call, after an order, or any time). */
 const ReminderModal: React.FC<Props> = ({ shopId, shopName, agencyId, visitId, defaultReason, onClose, onSaved }) => {
+  const { t } = useI18n();
   const { user } = useAuthStore();
   const reasons = useLookups('REMINDER_REASON');
   const [reason, setReason] = useState(defaultReason || '');
@@ -28,8 +30,8 @@ const ReminderModal: React.FC<Props> = ({ shopId, shopName, agencyId, visitId, d
 
   const save = async () => {
     if (!user) return;
-    if (!when) return setErr('Pick a date and time');
-    if (!reason && !note.trim()) return setErr('Choose a reason or write a note');
+    if (!when) return setErr(t('Pick a date and time'));
+    if (!reason && !note.trim()) return setErr(t('Choose a reason or write a note'));
     setBusy(true); setErr('');
     const { error } = await supabase.from('shop_reminders').insert({
       company_id: user.companyId, agency_id: agencyId || user.agencyId || null, sales_rep_id: user.id,
@@ -48,35 +50,35 @@ const ReminderModal: React.FC<Props> = ({ shopId, shopName, agencyId, visitId, d
     <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between p-4 border-b sticky top-0 bg-white">
-          <div><div className="font-bold text-slate-900">Add reminder</div><div className="text-xs text-slate-500">{shopName}</div></div>
+          <div><div className="font-bold text-slate-900">{t('Add reminder')}</div><div className="text-xs text-slate-500">{shopName}</div></div>
           <button onClick={onClose}><X size={20} /></button>
         </div>
         <div className="p-4 space-y-3">
           <select value={reason} onChange={e => setReason(e.target.value)} className="w-full h-11 rounded-xl border border-slate-200 px-3 bg-white text-sm">
-            <option value="">Reason…</option>
+            <option value="">{t('Reason…')}</option>
             {reasons.map(r => <option key={r}>{r}</option>)}
           </select>
-          <textarea rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Note (e.g. owner said call me tomorrow morning)"
+          <textarea rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder={t('Note (e.g. owner said call me tomorrow morning)')}
             className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <div>
-            <label className="text-xs text-slate-500">Remind me on</label>
+            <label className="text-xs text-slate-500">{t('Remind me on')}</label>
             <input type="datetime-local" value={when} onChange={e => setWhen(e.target.value)} className="w-full h-11 rounded-xl border border-slate-200 px-3 text-sm" />
             <div className="flex flex-wrap gap-2 mt-2">
-              <button type="button" className={chip} onClick={() => setWhen(toLocalInput(atNine(1)))}>Tomorrow 9am</button>
-              <button type="button" className={chip} onClick={() => setWhen(toLocalInput(atNine(3)))}>In 3 days</button>
-              <button type="button" className={chip} onClick={() => setWhen(toLocalInput(nextSaturday()))}>Saturday</button>
-              <button type="button" className={chip} onClick={() => setWhen(toLocalInput(atNine(7)))}>Next week</button>
+              <button type="button" className={chip} onClick={() => setWhen(toLocalInput(atNine(1)))}>{t('Tomorrow 9am')}</button>
+              <button type="button" className={chip} onClick={() => setWhen(toLocalInput(atNine(3)))}>{t('In 3 days')}</button>
+              <button type="button" className={chip} onClick={() => setWhen(toLocalInput(nextSaturday()))}>{t('Saturday')}</button>
+              <button type="button" className={chip} onClick={() => setWhen(toLocalInput(atNine(7)))}>{t('Next week')}</button>
             </div>
           </div>
           <div>
-            <label className="text-xs text-slate-500">Repeat</label>
+            <label className="text-xs text-slate-500">{t('Repeat')}</label>
             <select value={repeat} onChange={e => setRepeat(e.target.value)} className="w-full h-11 rounded-xl border border-slate-200 px-3 bg-white text-sm">
-              <option value="NONE">Once</option><option value="DAILY">Every day</option>
-              <option value="WEEKLY">Every week</option><option value="MONTHLY">Every month</option>
+              <option value="NONE">{t('Once')}</option><option value="DAILY">{t('Every day')}</option>
+              <option value="WEEKLY">{t('Every week')}</option><option value="MONTHLY">{t('Every month')}</option>
             </select>
           </div>
           {err && <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{err}</div>}
-          <button disabled={busy} onClick={save} className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold disabled:opacity-60">{busy ? 'Saving…' : 'Save reminder'}</button>
+          <button disabled={busy} onClick={save} className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold disabled:opacity-60">{busy ? t('Saving…') : t('Save reminder')}</button>
         </div>
       </div>
     </div>

@@ -5,11 +5,13 @@ import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { getPosition } from '../../lib/geo';
 import QrScanner from '../../components/QrScanner';
+import { useI18n } from '../../lib/i18n';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
 const SfaHome: React.FC = () => {
+  const { t } = useI18n();
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const [shops, setShops] = useState<any[]>([]);
@@ -76,7 +78,7 @@ const SfaHome: React.FC = () => {
 
   const startTour = async () => {
     if (!user) return;
-    if (!onDuty) return setMsg({ type: 'err', text: 'Start your duty first (Duty On).' });
+    if (!onDuty) return setMsg({ type: 'err', text: t('Start your duty first (Duty On).') });
     setBusy(true); setMsg(null);
     try {
       const pos = await getPosition();
@@ -85,7 +87,7 @@ const SfaHome: React.FC = () => {
         route_id: routeId || null, start_lat: pos.coords.latitude, start_lng: pos.coords.longitude,
       });
       if (error) throw error;
-      setMsg({ type: 'ok', text: 'Sales tour started.' });
+      setMsg({ type: 'ok', text: t('Sales tour started.') });
       await load();
     } catch (e: any) { setMsg({ type: 'err', text: e.message }); }
     setBusy(false);
@@ -93,7 +95,7 @@ const SfaHome: React.FC = () => {
 
   const endTour = async () => {
     if (!tour) return;
-    if (!confirm('End today\'s sales tour?')) return;
+    if (!confirm(t('End today\'s sales tour?'))) return;
     setBusy(true); setMsg(null);
     try {
       const pos = await getPosition();
@@ -101,14 +103,14 @@ const SfaHome: React.FC = () => {
         ended_at: new Date().toISOString(), end_lat: pos.coords.latitude, end_lng: pos.coords.longitude, status: 'ENDED',
       }).eq('id', tour.id);
       if (error) throw error;
-      setMsg({ type: 'ok', text: 'Sales tour ended. Good work!' });
+      setMsg({ type: 'ok', text: t('Sales tour ended. Good work!') });
       await load();
     } catch (e: any) { setMsg({ type: 'err', text: e.message }); }
     setBusy(false);
   };
 
   const openShop = (id: string) => {
-    if (!tour) return setMsg({ type: 'err', text: 'Start your sales tour first.' });
+    if (!tour) return setMsg({ type: 'err', text: t('Start your sales tour first.') });
     navigate(`/sfa/shop/${id}`);
   };
 
@@ -118,7 +120,7 @@ const SfaHome: React.FC = () => {
     const found = shops.find(s => s.qr_code === c);
     if (found) return openShop(found.id);
     const { data } = await supabase.from('shops').select('id').eq('qr_code', c).maybeSingle();
-    if (data) openShop(data.id); else setMsg({ type: 'err', text: 'This QR code does not match any of your shops' });
+    if (data) openShop(data.id); else setMsg({ type: 'err', text: t('This QR code does not match any of your shops') });
   };
 
   const tile = 'rounded-2xl bg-white border border-slate-200 p-3 flex flex-col items-center gap-1 text-sm font-medium text-slate-700 relative';
@@ -126,14 +128,14 @@ const SfaHome: React.FC = () => {
   return (
     <div className="p-4 md:p-6 max-w-2xl mx-auto space-y-4">
       <div className="rounded-3xl p-5 text-white bg-gradient-to-br from-[#162f55] to-[#0a1730] shadow-lg">
-        <div className="text-sm opacity-80">Hello {user?.name || ''} · {today()}</div>
+        <div className="text-sm opacity-80">{t('Hello')} {user?.name || ''} · {today()}</div>
         <div className="mt-1 flex gap-6">
-          <div><div className="text-3xl font-extrabold">{visitState.size}</div><div className="text-xs opacity-80">Visited</div></div>
-          <div><div className="text-3xl font-extrabold text-emerald-300">{productive}</div><div className="text-xs opacity-80">Productive</div></div>
-          <div><div className="text-3xl font-extrabold text-amber-300">{lost}</div><div className="text-xs opacity-80">Lost calls</div></div>
+          <div><div className="text-3xl font-extrabold">{visitState.size}</div><div className="text-xs opacity-80">{t('Visited')}</div></div>
+          <div><div className="text-3xl font-extrabold text-emerald-300">{productive}</div><div className="text-xs opacity-80">{t('Productive')}</div></div>
+          <div><div className="text-3xl font-extrabold text-amber-300">{lost}</div><div className="text-xs opacity-80">{t('Lost calls')}</div></div>
         </div>
-        <div className="mt-3 text-sm flex items-center gap-2"><Power size={16} /> {onDuty ? 'On duty' : 'Off duty'}
-          {!onDuty && <Link to="/duty" className="underline font-semibold ml-1">Start duty</Link>}</div>
+        <div className="mt-3 text-sm flex items-center gap-2"><Power size={16} /> {onDuty ? t('On duty') : t('Off duty')}
+          {!onDuty && <Link to="/duty" className="underline font-semibold ml-1">{t('Start duty')}</Link>}</div>
       </div>
 
       {msg && (
@@ -144,71 +146,71 @@ const SfaHome: React.FC = () => {
 
       {due > 0 && (
         <Link to="/sfa/reminders" className="flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm font-semibold">
-          <Bell size={18} /> {due} reminder{due > 1 ? 's' : ''} due — tap to open
+          <Bell size={18} /> {t(due > 1 ? '{n} reminders due — tap to open' : '{n} reminder due — tap to open', { n: due })}
         </Link>
       )}
 
       <div className="grid grid-cols-4 gap-2">
-        <Link to="/duty" className={tile}><Power size={22} />Duty</Link>
-        <Link to="/sfa/reminders" className={tile}><Bell size={22} />Reminders{due > 0 && <span className="absolute top-1 right-2 bg-red-600 text-white text-[10px] rounded-full px-1.5">{due}</span>}</Link>
-        <Link to="/returns" className={tile}><Undo2 size={22} />Returns</Link>
-        <Link to="/complaints" className={tile}><MessageSquareWarning size={22} />Complaints</Link>
+        <Link to="/duty" className={tile}><Power size={22} />{t('Duty')}</Link>
+        <Link to="/sfa/reminders" className={tile}><Bell size={22} />{t('Reminders')}{due > 0 && <span className="absolute top-1 right-2 bg-red-600 text-white text-[10px] rounded-full px-1.5">{due}</span>}</Link>
+        <Link to="/returns" className={tile}><Undo2 size={22} />{t('Returns')}</Link>
+        <Link to="/complaints" className={tile}><MessageSquareWarning size={22} />{t('Complaints')}</Link>
       </div>
 
       {tour ? (
         <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3"><Truck className="text-emerald-700" />
-            <div><div className="font-bold text-emerald-800">Sales tour in progress</div>
-              <div className="text-xs text-emerald-700">Started {new Date(tour.started_at).toLocaleTimeString()}</div></div></div>
-          <button disabled={busy} onClick={endTour} className="h-10 px-4 rounded-xl bg-red-600 text-white font-semibold text-sm disabled:opacity-60">End tour</button>
+            <div><div className="font-bold text-emerald-800">{t('Sales tour in progress')}</div>
+              <div className="text-xs text-emerald-700">{t('Started {time}', { time: new Date(tour.started_at).toLocaleTimeString() })}</div></div></div>
+          <button disabled={busy} onClick={endTour} className="h-10 px-4 rounded-xl bg-red-600 text-white font-semibold text-sm disabled:opacity-60">{t('End tour')}</button>
         </div>
       ) : (
         <div className="rounded-2xl bg-red-50 border border-red-200 p-4 space-y-3">
-          <div className="flex items-center gap-3"><Truck className="text-red-700" /><div className="font-bold text-red-800">START SALES TOUR</div></div>
+          <div className="flex items-center gap-3"><Truck className="text-red-700" /><div className="font-bold text-red-800">{t('START SALES TOUR')}</div></div>
           {routes.length > 0 && (
             <select value={routeId} onChange={e => setRouteId(e.target.value)} className="w-full h-11 rounded-xl border border-red-200 bg-white px-3 text-sm">
-              <option value="">All shops (no route)</option>
+              <option value="">{t('All shops (no route)')}</option>
               {routes.map(r => <option key={r.id} value={r.id}>{r.name || r.route_name || r.id}{r.day_of_week ? ` — ${r.day_of_week}` : ''}</option>)}
             </select>
           )}
-          <button disabled={busy} onClick={startTour} className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold disabled:opacity-60">{busy ? 'Please wait…' : 'Start tour'}</button>
+          <button disabled={busy} onClick={startTour} className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold disabled:opacity-60">{busy ? t('Please wait…') : t('Start tour')}</button>
         </div>
       )}
 
       <div className="card p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-bold text-slate-900">Shops</h2>
-          {requireQr && <span className="flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1"><Lock size={12} /> QR scan required</span>}
+          <h2 className="font-bold text-slate-900">{t('Shops')}</h2>
+          {requireQr && <span className="flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1"><Lock size={12} /> {t('QR scan required')}</span>}
         </div>
 
         {scanning ? <QrScanner onResult={resolveCode} onClose={() => setScanning(false)} /> : (
-          <button onClick={() => setScanning(true)} className="w-full h-11 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><QrCode size={18} /> Touch to scan outlet</button>
+          <button onClick={() => setScanning(true)} className="w-full h-11 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><QrCode size={18} /> {t('Touch to scan outlet')}</button>
         )}
 
         {requireQr ? (
           <div className="flex gap-2">
-            <input value={manual} onChange={e => setManual(e.target.value)} placeholder="Type the code under the QR (SB-XXXXXXXXXX)"
+            <input value={manual} onChange={e => setManual(e.target.value)} placeholder={t('Type the code under the QR (SB-XXXXXXXXXX)')}
               className="flex-1 h-11 rounded-xl border border-slate-200 px-3 text-sm" />
-            <button onClick={() => resolveCode(manual)} className="h-11 px-4 rounded-xl border border-slate-300 font-semibold">Go</button>
+            <button onClick={() => resolveCode(manual)} className="h-11 px-4 rounded-xl border border-slate-300 font-semibold">{t('Go')}</button>
           </div>
         ) : (
           <>
             <div className="relative">
               <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search shop, owner, area"
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search shop, owner, area')}
                 className="w-full h-11 rounded-xl border border-slate-200 pl-10 pr-4 text-sm" />
             </div>
             {routeId && (
               <div className="grid grid-cols-2 gap-2">
                 {(['ROUTE', 'ALL'] as const).map(f => (
                   <button key={f} onClick={() => setFilter(f)} className={`h-9 rounded-xl text-sm font-semibold border ${filter === f ? 'bg-sky-50 border-sky-300 text-blue-700' : 'border-slate-200 text-slate-600'}`}>
-                    {f === 'ROUTE' ? 'This route' : 'All shops'}
+                    {f === 'ROUTE' ? t('This route') : t('All shops')}
                   </button>
                 ))}
               </div>
             )}
             <ul className="divide-y divide-slate-100">
-              {list.length === 0 && <li className="py-6 text-center text-sm text-slate-500">No shops found</li>}
+              {list.length === 0 && <li className="py-6 text-center text-sm text-slate-500">{t('No shops found')}</li>}
               {list.map(s => {
                 const st = visitState.get(s.id);
                 return (
@@ -219,8 +221,8 @@ const SfaHome: React.FC = () => {
                         <div className="font-semibold text-slate-900 truncate">{s.name}</div>
                         <div className="text-xs text-slate-500 truncate">{[s.address, s.area].filter(Boolean).join(' · ')}</div>
                       </div>
-                      {st === 'P' && <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1"><CheckCircle2 size={14} /> Order</span>}
-                      {st === 'L' && <span className="text-xs font-semibold text-amber-600 flex items-center gap-1"><XCircle size={14} /> Lost</span>}
+                      {st === 'P' && <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1"><CheckCircle2 size={14} /> {t('Order')}</span>}
+                      {st === 'L' && <span className="text-xs font-semibold text-amber-600 flex items-center gap-1"><XCircle size={14} /> {t('Lost')}</span>}
                     </button>
                     {s.lat != null && s.lng != null && (
                       <a href={`https://www.google.com/maps?q=${s.lat},${s.lng}`} target="_blank" rel="noreferrer" className="p-2 text-red-500"><MapPin size={22} /></a>

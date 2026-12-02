@@ -1,5 +1,6 @@
 import React from 'react';
 import { Outlet, Link } from 'react-router-dom';
+import LanguageSwitcher from '../LanguageSwitcher';
 
 const AuthLayout: React.FC = () => {
   return (
@@ -18,6 +19,7 @@ const AuthLayout: React.FC = () => {
           backgroundSize: '48px 48px',
         }}
       />
+      <div className="relative w-full max-w-md flex justify-end mb-3"><LanguageSwitcher dark /></div>
       <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl px-7 py-9 sm:px-10">
         <div className="flex justify-center mb-8">
           <div className="flex items-center gap-3">

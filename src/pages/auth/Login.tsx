@@ -2,11 +2,14 @@ import React, { useState, FormEvent, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useAuthStore } from '../../lib/auth';
+import { useI18n } from '../../lib/i18n';
+
 
 const inputCls =
   'w-full h-12 rounded-xl border border-slate-200 bg-white px-4 text-base text-slate-900 placeholder-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500';
 
 const Login: React.FC = () => {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -29,15 +32,15 @@ const Login: React.FC = () => {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t('Sign in')}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Enter your username (or email) and password below to log into your account
+          {t('Enter your username (or email) and password below to log into your account')}
         </p>
       </div>
 
       {reason && (
         <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
-          {reason === 'idle' ? 'You were logged out because of inactivity. Please sign in again.' : 'For security, please sign in again.'}
+          {reason === 'idle' ? t('You were logged out because of inactivity. Please sign in again.') : t('For security, please sign in again.')}
         </div>
       )}
 
@@ -48,12 +51,12 @@ const Login: React.FC = () => {
       )}
 
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-slate-800 mb-1.5">Username or Email</label>
+        <label htmlFor="email" className="block text-sm font-medium text-slate-800 mb-1.5">{t('Username or Email')}</label>
         <input
           id="email"
           type="text" autoCapitalize="none" autoCorrect="off"
           autoComplete="username"
-          placeholder="Email address"
+          placeholder={t('Email address')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className={inputCls}
@@ -62,13 +65,13 @@ const Login: React.FC = () => {
       </div>
 
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-slate-800 mb-1.5">Password</label>
+        <label htmlFor="password" className="block text-sm font-medium text-slate-800 mb-1.5">{t('Password')}</label>
         <div className="relative">
           <input
             id="password"
             type={showPw ? 'text' : 'password'}
             autoComplete="current-password"
-            placeholder="Password"
+            placeholder={t('Password')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className={inputCls + ' pr-12'}
@@ -92,7 +95,7 @@ const Login: React.FC = () => {
           onChange={(e) => setKeep(e.target.checked)}
           className="h-5 w-5 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
         />
-        Keep me signed in
+        {t('Keep me signed in')}
       </label>
 
       <button
@@ -101,7 +104,7 @@ const Login: React.FC = () => {
         className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2 hover:bg-slate-800 active:scale-[0.99] transition disabled:opacity-60"
       >
         <LogIn size={18} />
-        {isLoading ? 'Signing in…' : 'Sign in'}
+        {isLoading ? t('Signing in…') : t('Sign in')}
       </button>
     </form>
   );

@@ -10,6 +10,9 @@ import { useAuthStore } from '../../lib/auth';
 import { UserRole } from '../../types/user';
 import { getRoleLabel, isViewOnly } from '../../lib/permissions';
 import Button from '../ui/Button';
+import LanguageSwitcher from '../LanguageSwitcher';
+import { useI18n } from '../../lib/i18n';
+
 
 interface NavItemProps {
   to: string;
@@ -42,6 +45,7 @@ interface NavGroup {
 const ALL_ROLES = Object.values(UserRole);
 
 const MainLayout: React.FC = () => {
+  const { t } = useI18n();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location  = useLocation();
   const navigate  = useNavigate();
@@ -179,10 +183,10 @@ const MainLayout: React.FC = () => {
                 if (!filtered.length) return null;
                 return (
                   <div key={gi}>
-                    <h3 className="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">{group.label}</h3>
+                    <h3 className="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">{t(group.label)}</h3>
                     <ul className="space-y-1">
                       {filtered.map((item, ii) => (
-                        <NavItem key={ii} to={item.to} icon={item.icon} label={item.label}
+                        <NavItem key={ii} to={item.to} icon={item.icon} label={t(item.label)}
                           active={location.pathname.startsWith(item.to)} onClick={() => setSidebarOpen(false)} />
                       ))}
                     </ul>
@@ -190,9 +194,9 @@ const MainLayout: React.FC = () => {
                 );
               })}
               <div>
-                <h3 className="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">Account</h3>
+                <h3 className="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('Account')}</h3>
                 <ul className="space-y-1">
-                  <NavItem to="#" icon={<LogOut size={20} />} label="Logout" active={false} onClick={handleLogout} />
+                  <NavItem to="#" icon={<LogOut size={20} />} label={t('Logout')} active={false} onClick={handleLogout} />
                 </ul>
               </div>
             </nav>
@@ -212,11 +216,12 @@ const MainLayout: React.FC = () => {
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Search className="h-5 w-5 text-gray-400" />
                   </div>
-                  <input type="text" placeholder="Search..." className="block w-full bg-gray-100 border border-transparent rounded-xl py-2.5 pl-10 pr-3 text-sm placeholder-gray-500 focus:outline-none focus:bg-white focus:border-blue-300" />
+                  <input type="text" placeholder={t('Search...')} className="block w-full bg-gray-100 border border-transparent rounded-xl py-2.5 pl-10 pr-3 text-sm placeholder-gray-500 focus:outline-none focus:bg-white focus:border-blue-300" />
                 </div>
               </div>
 
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-3">
+                <LanguageSwitcher />
                 <button className="p-1 rounded-full text-gray-400 hover:text-gray-500 focus:outline-none">
                   <Bell size={20} />
                 </button>
@@ -231,7 +236,7 @@ const MainLayout: React.FC = () => {
                       {viewOnly && (
                         <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
                           <Eye size={11} />
-                          View Only
+                          {t('View Only')}
                         </span>
                       )}
                     </div>
@@ -250,7 +255,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>All rights reserved Smartbiz DMS 2026 <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">Terms &amp; conditions</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">Privacy Policy</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">Build 5 · Nov 2026</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 6 · Nov 2026')}</span></p>
           </div>
         </footer>
       </div>

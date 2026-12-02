@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, RefreshCw } from 'lucide-react';
+import { useI18n } from '../lib/i18n';
 
 interface Props { onCapture: (file: File | null) => void }
 
 /** Live front-camera selfie (no gallery upload, so the photo is always taken on the spot). */
 const SelfieCapture: React.FC<Props> = ({ onCapture }) => {
+  const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [ready, setReady] = useState(false);
@@ -22,7 +24,7 @@ const SelfieCapture: React.FC<Props> = ({ onCapture }) => {
       if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play(); }
       setReady(true);
     } catch (e: any) {
-      setErr(e?.name === 'NotAllowedError' ? 'Camera permission denied. Allow camera access for this site and try again.' : (e?.message || 'Could not open the camera'));
+      setErr(e?.name === 'NotAllowedError' ? t('Camera permission denied. Allow camera access for this site and try again.') : (e?.message || 'Could not open the camera'));
     }
   };
 
@@ -47,14 +49,14 @@ const SelfieCapture: React.FC<Props> = ({ onCapture }) => {
       {photo ? (
         <div className="space-y-2">
           <img src={photo} alt="selfie" className="w-full max-w-xs rounded-2xl border mx-auto" />
-          <button type="button" onClick={start} className="w-full h-11 rounded-xl border border-slate-300 font-semibold flex items-center justify-center gap-2"><RefreshCw size={16} /> Retake</button>
+          <button type="button" onClick={start} className="w-full h-11 rounded-xl border border-slate-300 font-semibold flex items-center justify-center gap-2"><RefreshCw size={16} /> {t('Retake')}</button>
         </div>
       ) : (
         <div className="space-y-2">
           <video ref={videoRef} playsInline muted className="w-full max-w-xs mx-auto rounded-2xl bg-black aspect-[3/4] object-cover [transform:scaleX(-1)]" />
           {ready
-            ? <button type="button" onClick={snap} className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><Camera size={18} /> Take selfie</button>
-            : <button type="button" onClick={start} className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><Camera size={18} /> Open camera</button>}
+            ? <button type="button" onClick={snap} className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><Camera size={18} /> {t('Take selfie')}</button>
+            : <button type="button" onClick={start} className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><Camera size={18} /> {t('Open camera')}</button>}
         </div>
       )}
     </div>

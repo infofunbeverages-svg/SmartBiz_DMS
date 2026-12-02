@@ -10,6 +10,9 @@ export default {
           500: '#2a80c0', 600: '#1f6f9f', 700: '#1a5a85', 800: '#162f55', 900: '#0c1b36',
         },
       },
+      fontFamily: {
+        sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Iskoola Pota', 'Nirmala UI', 'sans-serif'],
+      },
       borderRadius: { xl: '0.875rem', '2xl': '1.25rem', '3xl': '1.75rem' },
     },
   },

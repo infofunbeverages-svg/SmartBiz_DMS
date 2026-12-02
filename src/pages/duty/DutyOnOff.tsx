@@ -3,6 +3,7 @@ import { Power, Camera, QrCode, Gauge, MapPin, CheckCircle2, AlertCircle } from 
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import SelfieCapture from '../../components/SelfieCapture';
+import { useI18n } from '../../lib/i18n';
 
 type Method = 'SELFIE' | 'QR';
 interface DutyLog {
@@ -24,6 +25,7 @@ const getPosition = () =>
   });
 
 const DutyOnOff: React.FC = () => {
+  const { t } = useI18n();
   const { user } = useAuthStore();
   const [logs, setLogs] = useState<DutyLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -148,10 +150,10 @@ const DutyOnOff: React.FC = () => {
       </div>
 
       <div className="card p-5 space-y-4">
-        <h2 className="font-bold text-slate-900">{onDuty ? 'End duty' : 'Start duty'}</h2>
+        <h2 className="font-bold text-slate-900">{onDuty ? t('End duty') : t('Start duty')}</h2>
 
         <div>
-          <label className="flex items-center gap-2 text-sm font-medium text-slate-800 mb-1.5"><Gauge size={16} /> Vehicle odometer (km)</label>
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-800 mb-1.5"><Gauge size={16} /> {t('Vehicle odometer (km)')}</label>
           <input type="number" inputMode="numeric" value={odometer} onChange={e => setOdometer(e.target.value)}
             placeholder="e.g. 45210" className="w-full h-12 rounded-xl border border-slate-200 px-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
         </div>
@@ -160,7 +162,7 @@ const DutyOnOff: React.FC = () => {
           {(['SELFIE', 'QR'] as Method[]).map(m => (
             <button key={m} type="button" onClick={() => { setMethod(m); stopScan(); }}
               className={`h-12 rounded-xl border font-semibold flex items-center justify-center gap-2 ${method === m ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}`}>
-              {m === 'SELFIE' ? <Camera size={18} /> : <QrCode size={18} />} {m === 'SELFIE' ? 'Selfie' : 'Scan QR'}
+              {m === 'SELFIE' ? <Camera size={18} /> : <QrCode size={18} />} {m === 'SELFIE' ? t('Selfie') : t('Scan QR')}
             </button>
           ))}
         </div>
@@ -172,17 +174,17 @@ const DutyOnOff: React.FC = () => {
             {scanning ? (
               <div>
                 <video ref={videoRef} className="w-full rounded-2xl bg-black" playsInline muted />
-                <button type="button" onClick={stopScan} className="mt-2 text-sm text-slate-600 underline">Cancel scan</button>
+                <button type="button" onClick={stopScan} className="mt-2 text-sm text-slate-600 underline">{t('Cancel scan')}</button>
               </div>
             ) : (
-              <button type="button" onClick={startScan} className="w-full h-12 rounded-xl border border-slate-200 font-semibold text-slate-700">Open camera to scan</button>
+              <button type="button" onClick={startScan} className="w-full h-12 rounded-xl border border-slate-200 font-semibold text-slate-700">{t('Open camera to scan')}</button>
             )}
-            <input value={qrText} onChange={e => setQrText(e.target.value)} placeholder="QR code value"
+            <input value={qrText} onChange={e => setQrText(e.target.value)} placeholder={t('QR code value')}
               className="w-full h-12 rounded-xl border border-slate-200 px-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
           </div>
         )}
 
-        <div className="flex items-center gap-2 text-xs text-slate-500"><MapPin size={14} /> Your GPS location is recorded when you submit.</div>
+        <div className="flex items-center gap-2 text-xs text-slate-500"><MapPin size={14} /> {t('Your GPS location is recorded when you submit.')}</div>
 
         {msg && (
           <div className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
@@ -198,7 +200,7 @@ const DutyOnOff: React.FC = () => {
 
       {logs.length > 0 && (
         <div className="card p-5">
-          <h3 className="font-bold text-slate-900 mb-3">Today's log</h3>
+          <h3 className="font-bold text-slate-900 mb-3">{t("Today's log")}</h3>
           <ul className="divide-y divide-slate-100 text-sm">
             {logs.map(l => (
               <li key={l.id} className="py-2 flex justify-between">
