@@ -4,6 +4,7 @@ export interface Product {
   description: string;
   sku: string;
   price: number;
+  costPrice?: number;
   category: string;
   supplier?: string;
   createdAt: Date;

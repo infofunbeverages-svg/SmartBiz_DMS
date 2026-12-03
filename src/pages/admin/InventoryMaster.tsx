@@ -18,6 +18,7 @@ const InventoryMaster: React.FC = () => {
     description: '',
     sku: '',
     price: '',
+    costPrice: '',
     category: '',
     supplier: '',
   });
@@ -50,6 +51,7 @@ const InventoryMaster: React.FC = () => {
           description: formData.description,
           sku: formData.sku,
           price: parseFloat(formData.price),
+          costPrice: parseFloat(formData.costPrice) || 0,
           category: formData.category,
           supplier: formData.supplier,
         });
@@ -60,13 +62,14 @@ const InventoryMaster: React.FC = () => {
           description: formData.description,
           sku: formData.sku,
           price: parseFloat(formData.price),
+          costPrice: parseFloat(formData.costPrice) || 0,
           category: formData.category,
           supplier: formData.supplier,
         });
       }
 
       // Reset form and reload
-      setFormData({ name: '', description: '', sku: '', price: '', category: '', supplier: '' });
+      setFormData({ name: '', description: '', sku: '', price: '', costPrice: '', category: '', supplier: '' });
       setEditingProduct(null);
       setIsModalOpen(false);
       loadProducts();
@@ -83,6 +86,7 @@ const InventoryMaster: React.FC = () => {
       description: product.description,
       sku: product.sku,
       price: product.price.toString(),
+      costPrice: String(product.costPrice ?? 0),
       category: product.category,
       supplier: product.supplier || '',
     });
@@ -143,7 +147,7 @@ const InventoryMaster: React.FC = () => {
             icon={<Plus className="h-4 w-4" />}
             onClick={() => {
               setEditingProduct(null);
-              setFormData({ name: '', description: '', sku: '', price: '', category: '', supplier: '' });
+              setFormData({ name: '', description: '', sku: '', price: '', costPrice: '', category: '', supplier: '' });
               setIsModalOpen(true);
             }}
           >
@@ -190,6 +194,9 @@ const InventoryMaster: React.FC = () => {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Price
                   </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Cost
+                  </th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </th>
@@ -225,6 +232,9 @@ const InventoryMaster: React.FC = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         Rs. {product.price.toLocaleString()}
                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {Number(product.costPrice || 0) > 0 ? `Rs. ${Number(product.costPrice).toLocaleString()}` : <span className="text-amber-600">not set</span>}
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <div className="flex items-center justify-end space-x-2">
                           <button
@@ -253,7 +263,7 @@ const InventoryMaster: React.FC = () => {
                 <div className="min-w-0">
                   <p className="font-medium text-gray-900">{product.name}</p>
                   {product.supplier && <p className="text-xs text-amber-700">Supplier: {product.supplier}</p>}
-                  <p className="text-sm mt-1">Rs. {Number(product.price || 0).toLocaleString()}</p>
+                  <p className="text-sm mt-1">Rs. {Number(product.price || 0).toLocaleString()}{Number(product.costPrice || 0) > 0 && <span className="text-gray-400"> · cost Rs. {Number(product.costPrice).toLocaleString()}</span>}</p>
                   {product.category && <span className="inline-block mt-1 px-2 text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">{product.category}</span>}
                 </div>
                 <div className="flex gap-3 pt-1">
@@ -329,6 +339,20 @@ const InventoryMaster: React.FC = () => {
                     value={formData.price}
                     onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                     required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Cost price (Rs.)
+                  </label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="what the product costs you (for profit reports)"
+                    value={formData.costPrice}
+                    onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })}
                   />
                 </div>
               </div>

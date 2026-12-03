@@ -24,6 +24,7 @@ import InventoryMaster from './pages/admin/InventoryMaster';
 import PrivacyPolicy from './pages/legal/PrivacyPolicy';
 import Terms from './pages/legal/Terms';
 import SalesReports from './pages/salesreports/SalesReports';
+import ProfitLoss from './pages/reports/ProfitLoss';
 import Complaints from './pages/complaints/Complaints';
 import MasterLists from './pages/settings/MasterLists';
 import Returns from './pages/returns/Returns';
@@ -133,6 +134,7 @@ function App() {
 
           {/* Phase 4 — Reports */}
           <Route path="sales-reports" element={<SalesReports />} />
+          <Route path="profit-loss" element={<ProfitLoss />} />
           <Route path="complaints"    element={<Complaints />} />
           <Route path="master-lists"  element={<MasterLists />} />
           <Route path="returns"       element={<Returns />} />
