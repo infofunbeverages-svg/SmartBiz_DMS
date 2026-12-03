@@ -28,7 +28,8 @@ const SelfieCapture: React.FC<Props> = ({ onCapture }) => {
     }
   };
 
-  useEffect(() => { start(); return stop; /* eslint-disable-next-line */ }, []);
+  // Camera starts ONLY when the user presses the button; just make sure it is released on unmount.
+  useEffect(() => stop, []);
 
   const snap = () => {
     const v = videoRef.current;

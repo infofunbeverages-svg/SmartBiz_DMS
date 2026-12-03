@@ -35,7 +35,7 @@ export const ta: Record<string, string> = {
   "Terms &amp; conditions": "விதிமுறைகள் & நிபந்தனைகள்",
   "Privacy Policy": "தனியுரிமைக் கொள்கை",
   "All rights reserved Smartbiz DMS 2026": "அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை — Smartbiz DMS 2026",
-  "Build 8 · Nov 2026": "Build 6 · நவ 2026",
+  "Build 9 · Nov 2026": "Build 9 · நவ 2026",
   "Sign in": "உள்நுழை",
   "Password": "கடவுச்சொல்",
   "Username or Email": "பயனர்பெயர் அல்லது மின்னஞ்சல்",
