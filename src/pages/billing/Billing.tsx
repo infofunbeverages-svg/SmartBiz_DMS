@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Plus, FileDown, Ban, Trash2, AlertCircle, CheckCircle2, ArrowLeft, Receipt } from 'lucide-react';
-import { jsPDF } from 'jspdf';
+import { loadBillTemplate, renderBills, BillData } from '../../lib/billTemplate';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { UserRole } from '../../types/user';
@@ -238,31 +238,23 @@ const Billing: React.FC = () => {
   };
 
   const billPdf = async (b: Invoice) => {
-    const { data: items } = await supabase.from('invoice_items').select('*').eq('invoice_id', b.id);
+    const [{ data: items }, { data: sh }, tpl] = await Promise.all([
+      supabase.from('invoice_items').select('*').eq('invoice_id', b.id),
+      supabase.from('shops').select('*').eq('id', b.customer_id).maybeSingle(),
+      loadBillTemplate(b.agency_id),
+    ]);
     const names = Object.fromEntries(products.map(p => [p.id, p.name]));
-    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-    doc.setFontSize(18); doc.text('INVOICE', 14, 18);
-    doc.setFontSize(10); doc.setTextColor(90);
-    doc.text(`Invoice No: ${b.invoice_no}`, 14, 26); doc.text(`Date: ${b.date}`, 14, 31);
-    doc.text(`Agency: ${agencies.find(a => a.id === b.agency_id)?.name || '—'}`, 14, 36);
-    doc.text(`Customer: ${shopNames[b.customer_id] || '—'}`, 14, 41);
-    doc.text(`Payment: ${b.payment_method} (${b.payment_status})`, 14, 46);
-    doc.setTextColor(20); let y = 56;
-    doc.setFont('helvetica', 'bold'); doc.text('Item', 14, y); doc.text('Qty', 110, y); doc.text('Price', 130, y); doc.text('Total', 196, y, { align: 'right' }); doc.setFont('helvetica', 'normal');
-    doc.line(14, y + 2, 196, y + 2); y += 8;
-    (items || []).forEach((it: any) => {
-      if (y > 270) { doc.addPage(); y = 20; }
-      doc.text(String(names[it.inventory_id] || 'Item').slice(0, 48) + (it.is_free ? ' (FREE)' : ''), 14, y);
-      doc.text(String(it.quantity), 110, y); doc.text(Number(it.price).toFixed(2), 130, y);
-      doc.text(Number(it.total_amount).toFixed(2), 196, y, { align: 'right' }); y += 7;
-    });
-    doc.line(14, y, 196, y); y += 8;
-    const row = (k: string, v: string, bold = false) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.text(k, 130, y); doc.text(v, 196, y, { align: 'right' }); y += 7; };
-    row('Sub total', Number(b.total_amount).toFixed(2));
-    if (Number(b.discount) > 0) row('Discount', `-${Number(b.discount).toFixed(2)}`);
-    if (b.vat_applied) row(`VAT ${b.vat_rate}%`, Number(b.tax).toFixed(2));
-    row('NET TOTAL', Number(b.net_amount).toFixed(2), true);
-    doc.save(`${b.invoice_no}.pdf`);
+    const data: BillData = {
+      kind: 'INVOICE', number: b.invoice_no, date: b.date,
+      agencyName: agencies.find(a => a.id === b.agency_id)?.name || '',
+      shop: (sh as any) || { name: shopNames[b.customer_id] || '-' },
+      repName: b.channel === 'REP' ? repNames[b.sales_rep_id || ''] : undefined,
+      payment: `${b.payment_method} (${b.payment_status})`,
+      items: (items || []).map((it: any) => ({ name: String(names[it.inventory_id] || 'Item'), qty: Number(it.quantity), price: Number(it.price), total: Number(it.total_amount), free: !!it.is_free })),
+      subTotal: Number(b.total_amount), discount: Number(b.discount), tax: Number(b.tax), net: Number(b.net_amount),
+      vatLabel: b.vat_applied ? `VAT ${b.vat_rate}%` : undefined,
+    };
+    renderBills([data], tpl.cfg, tpl.logo).save(`${b.invoice_no}.pdf`);
     await supabase.rpc('mark_printed', { p_kind: 'invoice', p_ids: [b.id] });
     loadBase();
   };

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Printer, CheckSquare, Square, Truck, AlertCircle, CheckCircle2, ReceiptText } from 'lucide-react';
-import { jsPDF } from 'jspdf';
+import { loadBillTemplate, renderBills, BillData } from '../../lib/billTemplate';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
@@ -49,7 +49,7 @@ const Deliveries: React.FC = () => {
     const shopIds = [...new Set(list.map(r => r.shop_id).filter(Boolean))] as string[];
     const repIds = [...new Set(list.map(r => r.sales_rep_id).filter(Boolean))] as string[];
     const [sh, rp] = await Promise.all([
-      shopIds.length ? supabase.from('shops').select('id, name, address, area, phone, owner_name').in('id', shopIds) : Promise.resolve({ data: [] as any[] }),
+      shopIds.length ? supabase.from('shops').select('id, name, address, address_line2, area, phone, land_numbers, br_number, owner_name').in('id', shopIds) : Promise.resolve({ data: [] as any[] }),
       repIds.length ? supabase.from('profiles').select('id, full_name').in('id', repIds) : Promise.resolve({ data: [] as any[] }),
     ]);
     setShops(Object.fromEntries((sh.data || []).map((s: any) => [s.id, s])));
@@ -74,36 +74,24 @@ const Deliveries: React.FC = () => {
       const { data: items, error } = await supabase.from('booking_items').select('*').in('booking_id', chosen.map(c => c.id));
       if (error) throw error;
       const agencyName = agencies.find(a => a.id === agencyId)?.name || '';
-      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-      chosen.forEach((b, idx) => {
-        if (idx > 0) doc.addPage();
+      const tpl = await loadBillTemplate(agencyId);
+      const bills: BillData[] = chosen.map(b => {
         const sh = b.shop_id ? shops[b.shop_id] : null;
-        doc.setFontSize(18); doc.setTextColor(20); doc.text('DELIVERY BILL', 14, 18);
-        doc.setFontSize(10); doc.setTextColor(90);
-        doc.text(`Order No: ${b.booking_number}`, 14, 26); doc.text(`Date: ${b.booking_date}`, 14, 31);
-        doc.text(`Agency: ${agencyName}`, 14, 36);
-        doc.text(`Customer: ${sh?.name || '-'}`, 14, 41);
-        doc.text(`${[sh?.address, sh?.area].filter(Boolean).join(', ')}${sh?.phone ? '  Tel: ' + sh.phone : ''}`, 14, 46);
-        doc.text(`Sales rep: ${b.sales_rep_id ? reps[b.sales_rep_id] || '-' : '-'}`, 14, 51);
-        doc.setTextColor(20); let y = 62;
-        doc.setFont('helvetica', 'bold'); doc.text('Item', 14, y); doc.text('Qty', 112, y); doc.text('Price', 132, y); doc.text('Total', 196, y, { align: 'right' });
-        doc.setFont('helvetica', 'normal'); doc.line(14, y + 2, 196, y + 2); y += 8;
+        const its = (items || []).filter((i: any) => i.booking_id === b.id);
         let sum = 0;
-        ((items as any[]) || []).filter(i => i.booking_id === b.id).forEach(it => {
-          if (y > 255) { doc.addPage(); y = 20; }
+        const lines = its.map((it: any) => {
           const total = it.is_free ? 0 : Math.max(Number(it.quantity) * Number(it.unit_price) - Number(it.discount || 0), 0);
           sum += total;
-          doc.text(String(it.product_name || 'Item').slice(0, 52) + (it.is_free ? ' (FREE)' : ''), 14, y);
-          doc.text(String(it.quantity), 112, y); doc.text(Number(it.unit_price).toFixed(2), 132, y);
-          doc.text(total.toFixed(2), 196, y, { align: 'right' }); y += 7;
+          return { name: String(it.product_name || 'Item'), qty: Number(it.quantity), price: Number(it.unit_price), total, free: !!it.is_free };
         });
-        doc.line(14, y, 196, y); y += 8;
-        doc.setFont('helvetica', 'bold'); doc.text('ORDER TOTAL', 132, y); doc.text(sum.toFixed(2), 196, y, { align: 'right' });
-        doc.setFont('helvetica', 'normal'); y += 22;
-        doc.text('Delivered by: ______________________', 14, y); doc.text('Received by: ______________________', 110, y);
-        y += 10; doc.setFontSize(8); doc.setTextColor(120);
-        doc.text('Quantities may change at delivery; the final bill is issued after delivery.', 14, y);
+        return {
+          kind: 'DELIVERY', number: b.booking_number, date: b.booking_date, agencyName,
+          shop: sh || { name: '-' }, repName: b.sales_rep_id ? reps[b.sales_rep_id] : undefined,
+          items: lines, net: sum, totalLabel: 'ORDER TOTAL',
+          note: 'Quantities may change at delivery; the final bill is issued after delivery.',
+        } as BillData;
       });
+      const doc = renderBills(bills, tpl.cfg, tpl.logo);
       doc.save(`Delivery-bills-${new Date().toISOString().slice(0, 10)}.pdf`);
       const { error: mErr } = await supabase.rpc('mark_printed', { p_kind: 'booking', p_ids: chosen.map(c => c.id) });
       if (mErr) throw mErr;

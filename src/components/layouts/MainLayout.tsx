@@ -88,8 +88,8 @@ const MainLayout: React.FC = () => {
           roles: [UserRole.SALES_REP, UserRole.AREA_SALES_MANAGER, UserRole.SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.SUPER_ADMIN] },
         { to: '/shop-qr',    icon: <QrCode size={20} />,          label: 'Shop QR Codes',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.AREA_SALES_MANAGER] },
-        { to: '/bookings',   icon: <ClipboardList size={20} />,   label: 'Bookings (SFA)',
-          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.SALES_REP, UserRole.CASH_COLLECTOR] },
+        { to: '/bookings',   icon: <ClipboardList size={20} />,   label: 'Bookings',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.SALES_REP, UserRole.CASH_COLLECTOR] },
         { to: '/shops',      icon: <Store size={20} />,           label: 'Shops',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.SALES_REP] },
         { to: '/routes',     icon: <Map size={20} />,             label: 'Routes',
@@ -112,6 +112,7 @@ const MainLayout: React.FC = () => {
       label: 'System Admin',
       items: [
         { to: '/admin/companies',       icon: <Building size={20} />, label: 'Companies',        roles: [UserRole.SUPER_ADMIN] },
+        { to: '/admin/bill-templates',  icon: <FileText size={20} />, label: 'Bill Templates',  roles: [UserRole.SUPER_ADMIN] },
         { to: '/admin/agencies',        icon: <Building size={20} />, label: 'Agencies',         roles: [UserRole.SUPER_ADMIN] },
         { to: '/admin/users',           icon: <User size={20} />,     label: 'User Management',  roles: [UserRole.SUPER_ADMIN] },
         { to: '/admin/master-inventory',icon: <Package size={20} />,  label: 'Master Inventory', roles: [UserRole.SUPER_ADMIN] },
@@ -260,7 +261,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 9 · Nov 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 10 · Nov 2026')}</span></p>
           </div>
         </footer>
       </div>

@@ -32,11 +32,12 @@ const DutyOnOff: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const [method, setMethod] = useState<Method>('SELFIE');
+  const [method, setMethod] = useState<Method | null>(null);
   const [odometer, setOdometer] = useState('');
   const [selfie, setSelfie] = useState<File | null>(null);
   const [qrText, setQrText] = useState('');
   const [scanning, setScanning] = useState(false);
+  const [scanned, setScanned] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -80,7 +81,7 @@ const DutyOnOff: React.FC = () => {
           if (!streamRef.current || !videoRef.current) return;
           try {
             const codes = await detector.detect(videoRef.current);
-            if (codes.length) { setQrText(codes[0].rawValue); stopScan(); return; }
+            if (codes.length) { setQrText(codes[0].rawValue); setScanned(true); stopScan(); return; }
           } catch { /* keep scanning */ }
           requestAnimationFrame(tick);
         };
@@ -98,6 +99,7 @@ const DutyOnOff: React.FC = () => {
     if (!odometer || isNaN(odo) || odo < 0) return setMsg({ type: 'err', text: 'Enter the vehicle odometer reading' });
     if (onDuty && startLog?.odometer != null && odo < startLog.odometer)
       return setMsg({ type: 'err', text: `End odometer cannot be less than start (${startLog.odometer})` });
+    if (!method) return setMsg({ type: 'err', text: 'Choose Selfie or Scan QR to verify' });
     if (method === 'SELFIE' && !selfie) return setMsg({ type: 'err', text: 'Take a selfie to verify' });
     if (method === 'QR' && !qrText.trim()) return setMsg({ type: 'err', text: 'Scan or enter the QR code' });
 
@@ -123,7 +125,7 @@ const DutyOnOff: React.FC = () => {
       });
       if (error) throw error;
       setMsg({ type: 'ok', text: onDuty ? 'Duty ended. Good work today!' : 'Duty started. Have a great day!' });
-      setOdometer(''); setSelfie(null); setQrText('');
+      setOdometer(''); setSelfie(null); setQrText(''); setScanned(false); setMethod(null);
       await load();
     } catch (e: any) {
       setMsg({ type: 'err', text: e?.message || 'Something went wrong' });
@@ -160,27 +162,36 @@ const DutyOnOff: React.FC = () => {
 
         <div className="grid grid-cols-2 gap-2">
           {(['SELFIE', 'QR'] as Method[]).map(m => (
-            <button key={m} type="button" onClick={() => { setMethod(m); stopScan(); }}
+            <button key={m} type="button" onClick={() => { setMethod(m); stopScan(); if (m === 'SELFIE') setSelfie(null); }}
               className={`h-12 rounded-xl border font-semibold flex items-center justify-center gap-2 ${method === m ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}`}>
               {m === 'SELFIE' ? <Camera size={18} /> : <QrCode size={18} />} {m === 'SELFIE' ? t('Selfie') : t('Scan QR')}
             </button>
           ))}
         </div>
 
-        {method === 'SELFIE' ? (
+        {method === null ? null : method === 'SELFIE' ? (
           <SelfieCapture onCapture={setSelfie} />
         ) : (
           <div className="space-y-3">
             {scanning ? (
-              <div>
-                <video ref={videoRef} className="w-full rounded-2xl bg-black" playsInline muted />
-                <button type="button" onClick={stopScan} className="mt-2 text-sm text-slate-600 underline">{t('Cancel scan')}</button>
+              <div className="space-y-2">
+                <div className="relative mx-auto w-full max-w-xs aspect-square overflow-hidden rounded-2xl bg-black">
+                  <video ref={videoRef} className="h-full w-full object-cover" playsInline muted />
+                  <div className="pointer-events-none absolute inset-8 rounded-xl border-2 border-white/80" />
+                </div>
+                <p className="text-center text-xs text-slate-500">{t('Point the camera at the QR code')}</p>
+                <button type="button" onClick={stopScan} className="w-full h-11 rounded-xl border border-slate-300 font-semibold text-slate-700">{t('Cancel scan')}</button>
+              </div>
+            ) : scanned ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">
+                <span className="flex items-center gap-2 min-w-0"><CheckCircle2 size={18} /> <span className="truncate">{qrText}</span></span>
+                <button type="button" onClick={() => { setQrText(''); setScanned(false); startScan(); }} className="font-semibold underline shrink-0">{t('Rescan')}</button>
               </div>
             ) : (
-              <button type="button" onClick={startScan} className="w-full h-12 rounded-xl border border-slate-200 font-semibold text-slate-700">{t('Open camera to scan')}</button>
+              <button type="button" onClick={startScan} className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><QrCode size={18} /> {t('Open camera to scan')}</button>
             )}
-            <input value={qrText} onChange={e => setQrText(e.target.value)} placeholder={t('QR code value')}
-              className="w-full h-12 rounded-xl border border-slate-200 px-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            {!scanning && !scanned && <input value={qrText} onChange={e => setQrText(e.target.value)} placeholder={t('Or type the QR code value')}
+              className="w-full h-12 rounded-xl border border-slate-200 px-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />}
           </div>
         )}
 
