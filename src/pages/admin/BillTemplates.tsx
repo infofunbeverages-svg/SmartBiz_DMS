@@ -225,6 +225,7 @@ const BillTemplates: React.FC = () => {
               <Field label="Invoice title"><input className={inputCls} value={cfg.titleInvoice} onChange={e => up('titleInvoice', e.target.value)} /></Field>
               <Field label="Delivery bill title"><input className={inputCls} value={cfg.titleDelivery} onChange={e => up('titleDelivery', e.target.value)} /></Field>
             </div>
+            <Field label="Payment receipt title"><input className={inputCls} value={cfg.titleReceipt} onChange={e => up('titleReceipt', e.target.value)} /></Field>
             <Field label="Copy label" hint='e.g. "Customer copy" (optional)'><input className={inputCls} value={cfg.copyLabel} onChange={e => up('copyLabel', e.target.value)} /></Field>
           </Section>
 

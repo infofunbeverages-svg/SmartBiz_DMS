@@ -13,7 +13,7 @@ export interface BillConfig {
   headerAlign: 'left' | 'center' | 'right';
   companyName: string; tagline: string; address: string; phones: string; email: string; extraHeader: string;
   // labels
-  titleInvoice: string; titleDelivery: string; copyLabel: string;
+  titleInvoice: string; titleDelivery: string; titleReceipt: string; copyLabel: string;
   // show / hide
   showAgencyName: boolean; showShopAddress: boolean; showShopPhone: boolean; showShopBr: boolean;
   showRep: boolean; showPayment: boolean; showItemNo: boolean; showSignatures: boolean;
@@ -27,7 +27,7 @@ export const DEFAULT_CONFIG: BillConfig = {
   showLogo: true, logoAlign: 'left', logoHeight: 18,
   headerAlign: 'left',
   companyName: '', tagline: '', address: '', phones: '', email: '', extraHeader: '',
-  titleInvoice: 'INVOICE', titleDelivery: 'DELIVERY BILL', copyLabel: '',
+  titleInvoice: 'INVOICE', titleDelivery: 'DELIVERY BILL', titleReceipt: 'PAYMENT RECEIPT', copyLabel: '',
   showAgencyName: true, showShopAddress: true, showShopPhone: true, showShopBr: true,
   showRep: true, showPayment: true, showItemNo: false, showSignatures: true,
   signatureLeft: 'Delivered by', signatureRight: 'Received by',
@@ -40,13 +40,14 @@ export const PAGE_LABELS: Record<PageSize, string> = {
 };
 
 export interface BillData {
-  kind: 'INVOICE' | 'DELIVERY';
+  kind: 'INVOICE' | 'DELIVERY' | 'RECEIPT';
   number: string; date: string; agencyName?: string;
   shop?: { name?: string; address?: string; address_line2?: string; area?: string; phone?: string; land_numbers?: string[] | null; br_number?: string } | null;
   repName?: string; payment?: string;
   items: { name: string; qty: number; price: number; total: number; free?: boolean }[];
   subTotal?: number; discount?: number; vatLabel?: string; tax?: number;
   net: number; totalLabel?: string; note?: string;
+  extraRows?: { label: string; value: number }[];
 }
 
 export interface LoadedTemplate { cfg: BillConfig; logo: string | null }
@@ -133,7 +134,8 @@ function drawBill(doc: jsPDF, d: BillData, cfg: BillConfig, logo: string | null,
   y += 1.5; line(m, y, R, y, 0.6, accent); y += 3;
 
   // ---- title + number
-  const title = d.kind === 'INVOICE' ? cfg.titleInvoice : cfg.titleDelivery;
+  const isReceipt = d.kind === 'RECEIPT';
+  const title = d.kind === 'INVOICE' ? cfg.titleInvoice : isReceipt ? (cfg.titleReceipt || 'PAYMENT RECEIPT') : cfg.titleDelivery;
   font('bold', fs + 3); if (draw) doc.setTextColor(accent[0], accent[1], accent[2]);
   ensure(lh * 2); T(title, m, y + lh * 0.8); 
   if (cfg.copyLabel) { font('italic', fs - 1); if (draw) doc.setTextColor(110); T(cfg.copyLabel, R, y + lh * 0.8, { align: 'right' }); }
@@ -161,8 +163,8 @@ function drawBill(doc: jsPDF, d: BillData, cfg: BillConfig, logo: string | null,
     if (ph) kv('Tel: ', ph);
   }
   if (sh && cfg.showShopBr && sh.br_number) kv('BR No: ', sh.br_number);
-  if (cfg.showRep && d.repName) kv('Sales rep: ', d.repName);
-  if (cfg.showPayment && d.payment) kv('Payment: ', d.payment);
+  if ((cfg.showRep || isReceipt) && d.repName) kv(isReceipt ? 'Collected by: ' : 'Sales rep: ', d.repName);
+  if ((cfg.showPayment || isReceipt) && d.payment) kv('Payment: ', d.payment);
   y += 2;
 
   // ---- items
@@ -176,8 +178,9 @@ function drawBill(doc: jsPDF, d: BillData, cfg: BillConfig, logo: string | null,
     if (draw) { doc.setFillColor(accent[0], accent[1], accent[2]); doc.rect(m, y, inner, lh + 0.8, 'F'); doc.setTextColor(255); }
     font('bold', fs - 0.5);
     if (cfg.showItemNo) T('#', m + 1, y + lh * 0.8);
-    T('Item', nameX + 1, y + lh * 0.8); T('Qty', qtyR, y + lh * 0.8, { align: 'right' });
-    T('Price', priceR, y + lh * 0.8, { align: 'right' }); T('Total', totR - 1, y + lh * 0.8, { align: 'right' });
+    T(isReceipt ? 'Invoice' : 'Item', nameX + 1, y + lh * 0.8);
+    if (!isReceipt) { T('Qty', qtyR, y + lh * 0.8, { align: 'right' }); T('Price', priceR, y + lh * 0.8, { align: 'right' }); }
+    T(isReceipt ? 'Amount' : 'Total', totR - 1, y + lh * 0.8, { align: 'right' });
     y += lh + 2;
   } else { line(m, y, R, y, 0.3); y += 1.5; }
 
@@ -190,8 +193,7 @@ function drawBill(doc: jsPDF, d: BillData, cfg: BillConfig, logo: string | null,
       ensure(lh * nl.length + 1);
       if (cfg.showItemNo) T(String(i + 1), m + 1, y + lh * 0.75);
       nl.forEach((l, k) => T(l, nameX + 1, y + lh * 0.75 + k * lh));
-      T(String(it.qty), qtyR, y + lh * 0.75, { align: 'right' });
-      T(fmt(it.price), priceR, y + lh * 0.75, { align: 'right' });
+      if (!isReceipt) { T(String(it.qty), qtyR, y + lh * 0.75, { align: 'right' }); T(fmt(it.price), priceR, y + lh * 0.75, { align: 'right' }); }
       T(fmt(it.total), totR - 1, y + lh * 0.75, { align: 'right' });
       y += lh * nl.length;
       line(m, y + 0.4, R, y + 0.4, 0.1, [220, 220, 220]); y += 1;
@@ -199,7 +201,8 @@ function drawBill(doc: jsPDF, d: BillData, cfg: BillConfig, logo: string | null,
       const nl = wrap(`${cfg.showItemNo ? `${i + 1}. ` : ''}${nm}`, inner);
       ensure(lh * (nl.length + 1) + 1);
       nl.forEach(l => { T(l, m, y + lh * 0.75); y += lh; });
-      T(`${it.qty} x ${fmt(it.price)}`, m + 2, y + lh * 0.75); T(fmt(it.total), R, y + lh * 0.75, { align: 'right' }); y += lh;
+      if (isReceipt) { T(fmt(it.total), R, y - lh * 0.25, { align: 'right' }); }
+      else { T(`${it.qty} x ${fmt(it.price)}`, m + 2, y + lh * 0.75); T(fmt(it.total), R, y + lh * 0.75, { align: 'right' }); y += lh; }
     }
   });
   y += 1; line(m, y, R, y, 0.4, accent); y += 2;
@@ -215,6 +218,9 @@ function drawBill(doc: jsPDF, d: BillData, cfg: BillConfig, logo: string | null,
     if (Number(d.discount) > 0) row('Discount', `-${fmt(d.discount!)}`);
     if (d.vatLabel) row(d.vatLabel, fmt(d.tax || 0));
     row(d.totalLabel || 'NET TOTAL', fmt(d.net), true);
+  } else if (isReceipt) {
+    row(d.totalLabel || 'AMOUNT RECEIVED', fmt(d.net), true);
+    (d.extraRows || []).forEach(r => row(r.label, fmt(r.value)));
   } else row(d.totalLabel || 'ORDER TOTAL', fmt(d.net), true);
 
   // ---- note / signatures / footer

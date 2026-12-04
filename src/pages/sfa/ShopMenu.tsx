@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, FilePlus2, ShoppingCart, XCircle, Undo2, MessageSquareWarning, Bell, Receipt, MapPin, CheckCircle2, AlertCircle, Phone } from 'lucide-react';
+import { ArrowLeft, FilePlus2, ShoppingCart, XCircle, Undo2, MessageSquareWarning, Bell, Receipt, HandCoins, MapPin, CheckCircle2, AlertCircle, Phone } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { distanceMeters, getPosition } from '../../lib/geo';
@@ -137,6 +137,7 @@ const ShopMenu: React.FC = () => {
         <button className={act} onClick={() => navigate(`/complaints?shop=${shop.id}`)}><MessageSquareWarning size={26} className="text-red-600" />{t('Complaint')}</button>
         <button className={act} onClick={() => setReminder({})}><Bell size={26} className="text-purple-600" />{t('Reminder')}</button>
         <button className={act} onClick={openBills}><Receipt size={26} className="text-slate-600" />{t('Previous bills')}</button>
+        <button className={act + ' col-span-2'} onClick={() => navigate(`/collections?shop=${shop.id}`)}><HandCoins size={26} className="text-emerald-700" />{t('Collect payment')}</button>
       </div>
       )}
       {!isRep && (
@@ -144,7 +145,8 @@ const ShopMenu: React.FC = () => {
           <button className={act + ' col-span-2'} onClick={() => navigate(`/billing?shop=${shop.id}`)}><FilePlus2 size={26} className="text-emerald-600" />{t('Create bill')}</button>
           <button className={act} onClick={() => navigate(`/returns?shop=${shop.id}`)}><Undo2 size={26} className="text-blue-600" />{t('Return')}</button>
           <button className={act} onClick={() => navigate(`/complaints?shop=${shop.id}`)}><MessageSquareWarning size={26} className="text-red-600" />{t('Complaint')}</button>
-          <button className={act + ' col-span-2'} onClick={openBills}><Receipt size={26} className="text-slate-600" />{t('Previous bills')}</button>
+          <button className={act} onClick={openBills}><Receipt size={26} className="text-slate-600" />{t('Previous bills')}</button>
+          <button className={act} onClick={() => navigate(`/collections?shop=${shop.id}`)}><HandCoins size={26} className="text-emerald-700" />{t('Collect payment')}</button>
         </div>
       )}
 
