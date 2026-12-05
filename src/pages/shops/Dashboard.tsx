@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Store, Plus, X, MapPin, Camera, Trash2, LocateFixed, Pencil, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -6,6 +7,7 @@ import SelfieCapture from '../../components/SelfieCapture';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
+import { UserRole } from '../../types/user';
 
 const MAX_PHOTOS = 4;
 const emptyForm = {
@@ -17,9 +19,65 @@ type Gps = { lat: number; lng: number } | null;
 const inputCls = 'w-full h-11 px-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500';
 const labelCls = 'block text-sm font-medium text-slate-800 mb-1';
 
+const DocPicker: React.FC<{
+  oldPaths: string[]; setOldPaths: (f: (a: string[]) => string[]) => void; oldUrls: Record<string, string>;
+  files: File[]; setFiles: (f: (a: File[]) => File[]) => void; max: number;
+}> = ({ oldPaths, setOldPaths, oldUrls, files, setFiles, max }) => {
+  const [showCam, setShowCam] = useState(false);
+  const [pending, setPending] = useState<File | null>(null);
+  const [key, setKey] = useState(0);
+  const urls = useMemo(() => files.map(f => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => urls.forEach(u => URL.revokeObjectURL(u)), [urls]);
+  const total = oldPaths.length + files.length;
+  const close = () => { setShowCam(false); setPending(null); setKey(k => k + 1); };
+  return (
+    <div className="rounded-xl border border-slate-200 p-3 space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="text-sm font-medium text-slate-800 flex items-center gap-2"><Camera size={16} /> Documents (BR copy / NIC)</div>
+        <span className="text-xs text-slate-500">{total}/{max}</span>
+      </div>
+      {total > 0 && (
+        <div className="grid grid-cols-4 gap-2">
+          {oldPaths.map(p => (
+            <div key={p} className="relative aspect-square rounded-lg overflow-hidden bg-slate-100">
+              {oldUrls[p] && <img src={oldUrls[p]} alt="" className="h-full w-full object-cover" />}
+              <button type="button" onClick={() => setOldPaths(a => a.filter(x => x !== p))} className="absolute top-0.5 right-0.5 h-6 w-6 rounded-full bg-black/60 text-white flex items-center justify-center" aria-label="Remove"><X size={12} /></button>
+            </div>
+          ))}
+          {files.map((_f, i) => (
+            <div key={i} className="relative aspect-square rounded-lg overflow-hidden bg-slate-100">
+              <img src={urls[i]} alt="" className="h-full w-full object-cover" />
+              <button type="button" onClick={() => setFiles(a => a.filter((_, k) => k !== i))} className="absolute top-0.5 right-0.5 h-6 w-6 rounded-full bg-black/60 text-white flex items-center justify-center" aria-label="Remove"><X size={12} /></button>
+            </div>
+          ))}
+        </div>
+      )}
+      {showCam ? (
+        <div className="space-y-2">
+          <SelfieCapture key={key} facing="environment" onCapture={setPending} />
+          <div className="flex gap-2">
+            <button type="button" disabled={!pending} onClick={() => { if (pending) setFiles(a => [...a, pending]); close(); }} className="flex-1 h-11 rounded-xl bg-emerald-600 text-white font-semibold disabled:opacity-40">Use this photo</button>
+            <button type="button" onClick={close} className="h-11 px-4 rounded-xl border border-slate-300 text-slate-700 font-semibold">Cancel</button>
+          </div>
+        </div>
+      ) : total < max && (
+        <button type="button" onClick={() => { setPending(null); setShowCam(true); }} className="w-full h-11 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><Camera size={18} /> {total ? 'Add another document' : 'Photograph a document'}</button>
+      )}
+    </div>
+  );
+};
+
 const ShopsDashboard: React.FC = () => {
   const { t } = useI18n();
   const { user } = useAuthStore();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const canActivate = user?.role === UserRole.SUPER_ADMIN || user?.role === UserRole.ADMIN;
+  const isRep = user?.role === UserRole.SALES_REP;
+  const [view, setView] = useState<'ALL' | 'PENDING'>('ALL');
+  const [docFiles, setDocFiles] = useState<File[]>([]);
+  const [oldDocs, setOldDocs] = useState<string[]>([]);
+  const [oldDocUrls, setOldDocUrls] = useState<Record<string, string>>({});
   const [shops, setShops] = useState<any[]>([]);
   const [agencies, setAgencies] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -45,6 +103,7 @@ const ShopsDashboard: React.FC = () => {
   useEffect(() => () => newUrls.forEach(u => URL.revokeObjectURL(u)), [newUrls]);
 
   useEffect(() => { fetchShops(); fetchAgencies(); }, []);
+  useEffect(() => { if (params.get('new') === '1' && agencies.length && !open && !editId) openNew(); /* eslint-disable-next-line */ }, [agencies.length]);
 
   const sign = async (paths: string[]) => {
     if (!paths.length) return {} as Record<string, string>;
@@ -88,6 +147,7 @@ const ShopsDashboard: React.FC = () => {
     setEditId(null); setMsg(null);
     setForm({ ...emptyForm, agency_id: agencies.length === 1 ? agencies[0].id : '' });
     setLands(['']); setGps(null); setOldPaths([]); setOldUrls({}); setPhotos([]); resetPhotoUi();
+    setDocFiles([]); setOldDocs([]); setOldDocUrls({});
     setOpen(true);
     getGps();                       // GPS is tagged automatically as soon as the form opens
   };
@@ -105,6 +165,9 @@ const ShopsDashboard: React.FC = () => {
     setGpsErr(null); setPhotos([]); resetPhotoUi();
     const paths: string[] = s.photo_paths || [];
     setOldPaths(paths); setOldUrls(await sign(paths));
+    setDocFiles([]);
+    const docs: string[] = s.document_paths || [];
+    setOldDocs(docs); setOldDocUrls(await sign(docs));
     setOpen(true);
   };
 
@@ -130,8 +193,16 @@ const ShopsDashboard: React.FC = () => {
         if (upErr) throw upErr;
         uploaded.push(path);
       }
+      const docUploaded: string[] = [];
+      for (const f of docFiles) {
+        const path = `${user?.id}/${crypto.randomUUID()}.jpg`;
+        const { error: upErr } = await supabase.storage.from('shop-photos').upload(path, f, { contentType: 'image/jpeg' });
+        if (upErr) throw upErr;
+        docUploaded.push(path);
+      }
       const payload: any = {
         ...form,
+        document_paths: [...oldDocs, ...docUploaded],
         name: form.name.trim(),
         land_numbers: lands.map(l => l.trim()).filter(Boolean),
         photo_paths: [...oldPaths, ...uploaded],
@@ -143,6 +214,7 @@ const ShopsDashboard: React.FC = () => {
         : await supabase.from('shops').insert([payload]);
       if (error) throw error;
       setOpen(false);
+      if (isRep && !editId) { navigate('/sfa'); return; }
       fetchShops();
     } catch (err: any) {
       setMsg({ type: 'err', text: err.message || 'Could not save the shop' });
@@ -151,7 +223,16 @@ const ShopsDashboard: React.FC = () => {
     }
   };
 
-  const activeShops = shops.filter(s => s.status === 'Active').length;
+  const pendingCount = shops.filter(s => s.activation_status === 'PENDING').length;
+  const shownShops = view === 'PENDING' ? shops.filter(s => s.activation_status === 'PENDING') : shops;
+  const activate = async (s: any, status: 'ACTIVE' | 'REJECTED') => {
+    let note: string | null = null;
+    if (status === 'REJECTED') { note = window.prompt('Reason for rejecting (optional):'); if (note === null) return; }
+    const { error } = await supabase.rpc('set_shop_activation', { p_id: s.id, p_status: status, p_note: note || null });
+    if (error) { window.alert(error.message); return; }
+    fetchShops();
+  };
+  const activeShops = shops.filter(s => s.activation_status === 'ACTIVE' || !s.activation_status).length;
 
   return (
     <div className="space-y-6">
@@ -181,7 +262,16 @@ const ShopsDashboard: React.FC = () => {
       </div>
 
       <Card>
-        <CardHeader><CardTitle>All Shops</CardTitle></CardHeader>
+        <CardHeader>
+          <div className="flex items-center justify-between gap-3">
+            <CardTitle>{view === 'PENDING' ? 'Waiting for activation' : 'All Shops'}</CardTitle>
+            {pendingCount > 0 && (
+              <button onClick={() => setView(v => (v === 'ALL' ? 'PENDING' : 'ALL'))} className={`h-8 px-3 rounded-full text-xs font-semibold ${view === 'PENDING' ? 'bg-slate-900 text-white' : 'bg-amber-100 text-amber-800'}`}>
+                {view === 'PENDING' ? 'Show all' : `${pendingCount} pending activation`}
+              </button>
+            )}
+          </div>
+        </CardHeader>
         <CardContent>
           {isLoading ? (
             <p className="text-gray-500">Loading...</p>
@@ -189,20 +279,26 @@ const ShopsDashboard: React.FC = () => {
             <p className="text-gray-500">No shops yet. Click "Add Shop" to create one.</p>
           ) : (
             <div className="space-y-3">
-              {shops.map(shop => (
+              {shownShops.map(shop => (
                 <div key={shop.id} className="flex items-center justify-between gap-3 p-3 border rounded-lg">
                   <div className="flex items-center min-w-0">
                     {thumbs[shop.id]
                       ? <img src={thumbs[shop.id]} alt="" className="h-12 w-12 rounded object-cover shrink-0" />
                       : <div className="h-12 w-12 rounded bg-gray-100 flex items-center justify-center shrink-0"><Store className="h-5 w-5 text-gray-500" /></div>}
                     <div className="ml-3 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{shop.name}</p>
+                      <p className="text-sm font-medium text-gray-900 truncate">{shop.name}{shop.activation_status === 'PENDING' && <span className="ml-2 px-1.5 py-0.5 text-[10px] rounded bg-amber-100 text-amber-800 font-semibold">PENDING</span>}{shop.activation_status === 'REJECTED' && <span className="ml-2 px-1.5 py-0.5 text-[10px] rounded bg-red-100 text-red-700 font-semibold">REJECTED</span>}</p>
                       <p className="text-xs text-gray-500 flex items-center gap-1 truncate"><MapPin className="h-3 w-3 shrink-0" />{[shop.address, shop.area].filter(Boolean).join(', ') || '-'}</p>
                       <p className="text-xs text-gray-400 truncate">{[shop.phone, ...(shop.land_numbers || [])].filter(Boolean).join(' · ')}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className={`px-2 py-0.5 text-xs rounded-full ${shop.lat != null ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{shop.lat != null ? 'GPS ✓' : 'No GPS'}</span>
+                    {canActivate && shop.activation_status !== 'ACTIVE' && (
+                      <>
+                        <button onClick={() => activate(shop, 'ACTIVE')} className="h-8 px-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Activate</button>
+                        {shop.activation_status === 'PENDING' && <button onClick={() => activate(shop, 'REJECTED')} className="h-8 px-2 rounded-lg border border-red-300 text-red-700 text-xs font-semibold">Reject</button>}
+                      </>
+                    )}
                     <button onClick={() => openEdit(shop)} className="p-2 rounded-lg border border-slate-200 text-slate-600" aria-label="Edit"><Pencil size={16} /></button>
                   </div>
                 </div>
@@ -344,6 +440,9 @@ const ShopsDashboard: React.FC = () => {
                   <button type="button" onClick={() => { setPending(null); setShowCam(true); }} className="w-full h-11 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><Camera size={18} /> {totalPhotos ? 'Add another photo' : 'Take photo'}</button>
                 )}
               </div>
+
+              <DocPicker oldPaths={oldDocs} setOldPaths={setOldDocs} oldUrls={oldDocUrls} files={docFiles} setFiles={setDocFiles} max={3} />
+              {isRep && !editId && <p className="text-xs text-slate-500">This shop will be sent to the company for activation. You can take orders now, but it cannot be billed until it is activated.</p>}
 
               {msg && (
                 <div className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>

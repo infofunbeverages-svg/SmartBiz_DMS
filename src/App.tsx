@@ -18,6 +18,7 @@ import AccountsDashboard from './pages/accounts/Dashboard';
 import AdminDashboard from './pages/admin/Dashboard';
 import CompanyManagement from './pages/admin/CompanyManagement';
 import BillTemplates from './pages/admin/BillTemplates';
+import SubscriptionManagement from './pages/admin/SubscriptionManagement';
 import AgencyManagement from './pages/admin/AgencyManagement';
 import UserManagement from './pages/admin/UserManagement';
 import InventoryMaster from './pages/admin/InventoryMaster';
@@ -164,6 +165,7 @@ function App() {
             <Route path="agencies"   element={<AgencyManagement />} />
             <Route path="companies"  element={<CompanyManagement />} />
             <Route path="bill-templates" element={<BillTemplates />} />
+            <Route path="subscriptions" element={<SubscriptionManagement />} />
             <Route path="users"      element={<UserManagement />} />
             <Route path="master-inventory" element={<InventoryMaster />} />
           </Route>

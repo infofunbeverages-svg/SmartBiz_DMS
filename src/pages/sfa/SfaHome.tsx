@@ -171,6 +171,7 @@ const SfaHome: React.FC = () => {
         <Link to="/duty" className={tile}><Power size={22} />{t('Duty')}</Link>
         <Link to="/sfa/reminders" className={tile}><Bell size={22} />{t('Reminders')}{due > 0 && <span className="absolute top-1 right-2 bg-red-600 text-white text-[10px] rounded-full px-1.5">{due}</span>}</Link>
         <Link to="/returns" className={tile}><Undo2 size={22} />{t('Returns')}</Link>
+        <Link to="/shops?new=1" className={tile}><Store size={22} />{t('Register shop')}</Link>
         <Link to="/complaints" className={tile}><MessageSquareWarning size={22} />{t('Complaints')}</Link>
       </div>
 

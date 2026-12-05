@@ -49,7 +49,7 @@ const Deliveries: React.FC = () => {
     const shopIds = [...new Set(list.map(r => r.shop_id).filter(Boolean))] as string[];
     const repIds = [...new Set(list.map(r => r.sales_rep_id).filter(Boolean))] as string[];
     const [sh, rp] = await Promise.all([
-      shopIds.length ? supabase.from('shops').select('id, name, address, address_line2, area, phone, land_numbers, br_number, owner_name').in('id', shopIds) : Promise.resolve({ data: [] as any[] }),
+      shopIds.length ? supabase.from('shops').select('id, name, address, address_line2, area, phone, land_numbers, br_number, owner_name, activation_status').in('id', shopIds) : Promise.resolve({ data: [] as any[] }),
       repIds.length ? supabase.from('profiles').select('id, full_name').in('id', repIds) : Promise.resolve({ data: [] as any[] }),
     ]);
     setShops(Object.fromEntries((sh.data || []).map((s: any) => [s.id, s])));
@@ -67,7 +67,7 @@ const Deliveries: React.FC = () => {
   const selectUnprinted = () => setSel(new Set(view.filter(r => !r.printed_at).map(r => r.id)));
 
   const printSelected = async () => {
-    const chosen = view.filter(r => sel.has(r.id));
+    const chosen = view.filter(r => sel.has(r.id)).filter(b => { const x = b.shop_id ? shops[b.shop_id] : null; return !x || !x.activation_status || x.activation_status === 'ACTIVE'; });
     if (!chosen.length) return setMsg({ type: 'err', text: t('Select at least one order') });
     setBusy(true); setMsg(null);
     try {
@@ -148,17 +148,19 @@ const Deliveries: React.FC = () => {
         {view.map(r => {
           const printed = !!r.printed_at;
           const sh = r.shop_id ? shops[r.shop_id] : null;
+          const locked = !!sh && !!sh.activation_status && sh.activation_status !== 'ACTIVE';
           return (
-            <div key={r.id} className={`rounded-2xl border p-3 flex items-center gap-3 ${printed ? 'bg-sky-50 border-sky-200' : 'bg-amber-50 border-amber-200'}`}>
-              <button onClick={() => toggle(r.id)} className="text-slate-700">{sel.has(r.id) ? <CheckSquare size={22} /> : <Square size={22} />}</button>
+            <div key={r.id} className={`rounded-2xl border p-3 flex items-center gap-3 ${locked ? 'opacity-70 ' : ''}${printed ? 'bg-sky-50 border-sky-200' : 'bg-amber-50 border-amber-200'}`}>
+              <button disabled={locked} onClick={() => toggle(r.id)} className="text-slate-700 disabled:opacity-40">{sel.has(r.id) ? <CheckSquare size={22} /> : <Square size={22} />}</button>
               <div className="flex-1 min-w-0">
                 <div className="font-bold text-slate-900 truncate">{sh?.name || '-'} <span className="text-xs font-normal text-slate-500">· {r.booking_number}</span></div>
                 <div className="text-xs text-slate-500">{r.booking_date} · {r.sales_rep_id ? reps[r.sales_rep_id] || '' : ''} · {money(r.total_amount)}</div>
                 <span className={`inline-block mt-1 text-xs font-semibold px-2 py-0.5 rounded-full ${printed ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}`}>
                   {printed ? t('Printed ×{n}', { n: r.print_count }) : t('Not printed')}
                 </span>
+                {locked && <span className="inline-block mt-1 ml-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">{t('Shop not activated yet')}</span>}
               </div>
-              <button onClick={() => navigate(`/billing?booking=${r.id}&agency=${r.agency_id}`)} className="h-10 px-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center gap-1 shrink-0">
+              <button disabled={locked} onClick={() => navigate(`/billing?booking=${r.id}&agency=${r.agency_id}`)} className="h-10 px-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center gap-1 shrink-0 disabled:opacity-40">
                 <ReceiptText size={16} /> {t('Deliver & bill')}
               </button>
             </div>
