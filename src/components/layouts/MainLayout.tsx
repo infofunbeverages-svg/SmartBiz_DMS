@@ -130,7 +130,7 @@ const MainLayout: React.FC = () => {
         { to: '/users',    icon: <User size={20} />,     label: 'Users',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/reports',  icon: <FileText size={20} />, label: 'Reports',
-          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.ACCOUNTANT] },
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.ACCOUNTANT, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
         { to: '/settings', icon: <Settings size={20} />, label: 'Settings',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
       ],
@@ -265,7 +265,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 12 · Nov 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 13 · Nov 2026')}</span></p>
           </div>
         </footer>
       </div>
