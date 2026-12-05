@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ClipboardList, Power, Truck, Search, QrCode, MapPin, Bell, Undo2, MessageSquareWarning, Store, CheckCircle2, XCircle, AlertCircle, Lock } from 'lucide-react';
+import { ClipboardList, Power, Truck, Search, QrCode, MapPin, Bell, Undo2, MessageSquareWarning, Store, Target, Wallet, CalendarOff, CheckCircle2, XCircle, AlertCircle, Lock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { getPosition } from '../../lib/geo';
@@ -172,6 +172,9 @@ const SfaHome: React.FC = () => {
         <Link to="/sfa/reminders" className={tile}><Bell size={22} />{t('Reminders')}{due > 0 && <span className="absolute top-1 right-2 bg-red-600 text-white text-[10px] rounded-full px-1.5">{due}</span>}</Link>
         <Link to="/returns" className={tile}><Undo2 size={22} />{t('Returns')}</Link>
         <Link to="/shops?new=1" className={tile}><Store size={22} />{t('Register shop')}</Link>
+        <Link to="/targets" className={tile}><Target size={22} />{t('My targets')}</Link>
+        <Link to="/expense" className={tile}><Wallet size={22} />{t('Expenses')}</Link>
+        <Link to="/leave" className={tile}><CalendarOff size={22} />{t('Leave')}</Link>
         <Link to="/complaints" className={tile}><MessageSquareWarning size={22} />{t('Complaints')}</Link>
       </div>
 
