@@ -27,6 +27,8 @@ import Terms from './pages/legal/Terms';
 import SalesReports from './pages/salesreports/SalesReports';
 import ProfitLoss from './pages/reports/ProfitLoss';
 import Collections from './pages/collections/Collections';
+import Targets from './pages/targets/Targets';
+import Leave from './pages/leave/Leave';
 import Complaints from './pages/complaints/Complaints';
 import MasterLists from './pages/settings/MasterLists';
 import Returns from './pages/returns/Returns';
@@ -138,6 +140,8 @@ function App() {
           <Route path="sales-reports" element={<SalesReports />} />
           <Route path="profit-loss" element={<ProfitLoss />} />
           <Route path="collections" element={<Collections />} />
+          <Route path="targets" element={<Targets />} />
+          <Route path="leave" element={<Leave />} />
           <Route path="complaints"    element={<Complaints />} />
           <Route path="master-lists"  element={<MasterLists />} />
           <Route path="returns"       element={<Returns />} />
