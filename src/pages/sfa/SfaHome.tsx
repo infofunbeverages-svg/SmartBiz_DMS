@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ClipboardList, Power, Truck, Search, QrCode, MapPin, Bell, Undo2, MessageSquareWarning, Store, Target, Wallet, CalendarOff, CheckCircle2, XCircle, AlertCircle, Lock } from 'lucide-react';
+import { ClipboardList, Power, Truck, Search, QrCode, MapPin, Bell, Undo2, MessageSquareWarning, Store, BarChart3, Target, Wallet, CalendarOff, CheckCircle2, XCircle, AlertCircle, Lock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { getPosition } from '../../lib/geo';
@@ -175,6 +175,7 @@ const SfaHome: React.FC = () => {
         <Link to="/targets" className={tile}><Target size={22} />{t('My targets')}</Link>
         <Link to="/expense" className={tile}><Wallet size={22} />{t('Expenses')}</Link>
         <Link to="/leave" className={tile}><CalendarOff size={22} />{t('Leave')}</Link>
+        <Link to="/sfa/summary" className={tile}><BarChart3 size={22} />{t('My summary')}</Link>
         <Link to="/complaints" className={tile}><MessageSquareWarning size={22} />{t('Complaints')}</Link>
       </div>
 

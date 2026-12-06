@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, FilePlus2, ShoppingCart, XCircle, Undo2, MessageSquareWarning, Bell, Receipt, HandCoins, MapPin, CheckCircle2, AlertCircle, Phone } from 'lucide-react';
+import { ArrowLeft, FilePlus2, ShoppingCart, XCircle, Undo2, MessageSquareWarning, Bell, Receipt, HandCoins, ClipboardList, Boxes, Swords, MapPin, CheckCircle2, AlertCircle, Phone } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { distanceMeters, getPosition } from '../../lib/geo';
@@ -139,6 +139,14 @@ const ShopMenu: React.FC = () => {
         <button className={act} onClick={openBills}><Receipt size={26} className="text-slate-600" />{t('Previous bills')}</button>
         <button className={act + ' col-span-2'} onClick={() => navigate(`/collections?shop=${shop.id}`)}><HandCoins size={26} className="text-emerald-700" />{t('Collect payment')}</button>
       </div>
+      )}
+
+      {isRep && (
+        <div className="grid grid-cols-3 gap-3">
+          <button className={act} onClick={() => navigate(`/sfa/audit/survey?shop=${shop.id}`)}><ClipboardList size={24} className="text-sky-600" />{t('Survey')}</button>
+          <button className={act} onClick={() => navigate(`/sfa/audit/stock?shop=${shop.id}`)}><Boxes size={24} className="text-indigo-600" />{t('Stock take')}</button>
+          <button className={act} onClick={() => navigate(`/sfa/audit/competitor?shop=${shop.id}`)}><Swords size={24} className="text-rose-600" />{t('Competitor')}</button>
+        </div>
       )}
       {!isRep && (
         <div className="grid grid-cols-2 gap-3">

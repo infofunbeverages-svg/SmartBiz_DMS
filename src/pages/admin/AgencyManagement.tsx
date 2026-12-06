@@ -13,7 +13,7 @@ const roleLabel = (r: string) => TEAM_ROLES.find(x => x[0] === r)?.[1] || r;
 
 const emptyForm = {
   name: '', owner_name: '', phone: '', email: '', address: '', area: '', region: '',
-  credit_limit: 0, order_type: 'BOOKING', lat: '', lng: '', company_id: '',
+  credit_limit: 0, order_type: 'BOOKING', lat: '', lng: '', company_id: '', is_company_warehouse: false,
 };
 
 const AgencyManagement = () => {
@@ -61,7 +61,7 @@ const AgencyManagement = () => {
     setFormData({
       name: a.name ?? '', owner_name: a.owner_name ?? '', phone: a.phone ?? '', email: a.email ?? '',
       address: a.address ?? '', area: a.area ?? '', region: a.region ?? '', credit_limit: a.credit_limit ?? 0,
-      order_type: a.order_type ?? 'BOOKING', lat: a.lat ?? '', lng: a.lng ?? '', company_id: a.company_id ?? '',
+      order_type: a.order_type ?? 'BOOKING', lat: a.lat ?? '', lng: a.lng ?? '', company_id: a.company_id ?? '', is_company_warehouse: !!a.is_company_warehouse,
     });
     setIsModalOpen(true);
   };
@@ -178,7 +178,7 @@ const AgencyManagement = () => {
             <div key={a.id} className="p-4 border rounded-lg bg-white shadow-sm">
               <div className="flex justify-between items-start gap-2">
                 <div>
-                  <p className="font-bold text-lg flex items-center gap-2"><Building className="h-4 w-4 text-blue-600" /> {a.name}</p>
+                  <p className="font-bold text-lg flex items-center gap-2"><Building className="h-4 w-4 text-blue-600" /> {a.name}{a.is_company_warehouse && <span className="ml-2 px-2 py-0.5 text-[10px] rounded-full bg-violet-100 text-violet-800 font-semibold">WAREHOUSE</span>}</p>
                   <p className="text-sm text-gray-500">Owner: {a.owner_name || '-'} {a.phone ? `• ${a.phone}` : ''}</p>
                   <p className="text-sm text-gray-500">{a.area || ''} {a.region ? `(${a.region})` : ''}</p>
                   <div className="flex flex-wrap gap-2 mt-2">
@@ -236,6 +236,10 @@ const AgencyManagement = () => {
               </div>
               <div><label className="text-sm font-medium">Credit Limit</label>
                 <input type="number" className={input} value={formData.credit_limit} onChange={e => setFormData({ ...formData, credit_limit: Number(e.target.value) })} /></div>
+              <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-3 text-sm">
+                <input type="checkbox" className="h-5 w-5 mt-0.5 accent-slate-900" checked={!!formData.is_company_warehouse} onChange={e => setFormData({ ...formData, is_company_warehouse: e.target.checked })} />
+                <span><span className="font-medium">Company warehouse</span><br /><span className="text-xs text-slate-500">For reps who report directly to the company (no agency). Add those reps and a clerk to this warehouse; orders are delivered from its stock.</span></span>
+              </label>
               <div><label className="text-sm font-medium">Order Type *</label>
                 <select className={input} value={formData.order_type} onChange={set('order_type')}>
                   <option value="BOOKING">Booking (Rep books → delivery → bill)</option>

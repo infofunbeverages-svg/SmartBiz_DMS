@@ -54,6 +54,9 @@ import RouteOptimization from './pages/routes/RouteOptimization';
 
 import SfaHome from './pages/sfa/SfaHome';
 import ShopMenu from './pages/sfa/ShopMenu';
+import ShopAudit from './pages/sfa/ShopAudit';
+import RepSummary from './pages/sfa/RepSummary';
+import SurveyQuestions from './pages/admin/SurveyQuestions';
 import Reminders from './pages/sfa/Reminders';
 import ReminderWatcher from './components/ReminderWatcher';
 import { AutoLogout } from './lib/autoLogout';
@@ -153,6 +156,9 @@ function App() {
           <Route path="visits"        element={<ShopVisits />} />
           <Route path="sfa"           element={<SfaHome />} />
           <Route path="sfa/shop/:id"  element={<ShopMenu />} />
+          <Route path="sfa/audit/:kind" element={<ShopAudit />} />
+          <Route path="sfa/summary"   element={<RepSummary />} />
+          <Route path="survey-questions" element={<SurveyQuestions />} />
           <Route path="sfa/reminders" element={<Reminders />} />
           <Route path="shop-qr"       element={<ShopQrCodes />} />
           <Route path="duty"          element={<DutyOnOff />} />

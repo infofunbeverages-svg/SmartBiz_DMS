@@ -53,6 +53,12 @@ export const REPORTS: ReportDef[] = [
       : [{ key: 'name', label: 'Product' }, { key: 'orders', label: 'Orders', type: 'int' }, { key: 'qty', label: 'Qty pending', type: 'int', sum: true }],
   },
   {
+    key: 'audits', title: 'Shop audits', desc: 'Surveys, stock taking and competitor checks done by reps', group: 'Field force',
+    rpc: 'report_audits', range: true, agency: true,
+    by: [{ value: 'ALL', label: 'All' }, { value: 'SURVEY', label: 'Survey' }, { value: 'STOCK_TAKE', label: 'Stock take' }, { value: 'COMPETITOR', label: 'Competitor' }],
+    columns: () => [{ key: 'date', label: 'Date', type: 'date' }, { key: 'rep', label: 'Rep' }, { key: 'shop', label: 'Shop' }, { key: 'kind', label: 'Type' }, { key: 'summary', label: 'Summary' }, { key: 'photos', label: 'Photos', type: 'int' }, { key: 'notes', label: 'Notes' }],
+  },
+  {
     key: 'complaints', title: 'Complaints summary', desc: 'Complaints by type and status', group: 'Stock & orders',
     rpc: 'report_complaints', range: true, agency: true,
     columns: () => [{ key: 'type', label: 'Type' }, { key: 'total', label: 'Total', type: 'int', sum: true }, { key: 'open', label: 'Open', type: 'int', sum: true }, { key: 'in_review', label: 'In review', type: 'int', sum: true }, { key: 'resolved', label: 'Resolved', type: 'int', sum: true }, { key: 'rejected', label: 'Rejected', type: 'int', sum: true }],
