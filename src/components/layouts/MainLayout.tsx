@@ -7,7 +7,6 @@ import {
   Search, TrendingUp, Wallet, ClipboardList, Eye,
 } from 'lucide-react';
 import { useAuthStore } from '../../lib/auth';
-import SubscriptionGate from '../SubscriptionGate';
 import { UserRole } from '../../types/user';
 import { getRoleLabel, isViewOnly } from '../../lib/permissions';
 import Button from '../ui/Button';
@@ -75,8 +74,6 @@ const MainLayout: React.FC = () => {
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_REP, UserRole.SALES_MANAGER, UserRole.ACCOUNTANT] },
         { to: '/deliveries', icon: <Truck size={20} />,         label: 'Deliveries & Print',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER] },
-        { to: '/targets', icon: <TrendingUp size={20} />, label: 'Targets',
-          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
         { to: '/sales-reports', icon: <BarChart3 size={20} />,   label: 'Sales Reports',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.ACCOUNTANT] },
         { to: '/complaints', icon: <MessageSquareWarning size={20} />, label: 'Complaints',
@@ -119,7 +116,6 @@ const MainLayout: React.FC = () => {
       label: 'System Admin',
       items: [
         { to: '/admin/companies',       icon: <Building size={20} />, label: 'Companies',        roles: [UserRole.SUPER_ADMIN] },
-        { to: '/admin/subscriptions',   icon: <CreditCard size={20} />, label: 'Subscriptions',  roles: [UserRole.SUPER_ADMIN] },
         { to: '/admin/bill-templates',  icon: <FileText size={20} />, label: 'Bill Templates',  roles: [UserRole.SUPER_ADMIN] },
         { to: '/admin/agencies',        icon: <Building size={20} />, label: 'Agencies',         roles: [UserRole.SUPER_ADMIN] },
         { to: '/admin/users',           icon: <User size={20} />,     label: 'User Management',  roles: [UserRole.SUPER_ADMIN] },
@@ -131,8 +127,6 @@ const MainLayout: React.FC = () => {
       items: [
         { to: '/hr',       icon: <Users size={20} />,    label: 'Human Resources',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
-        { to: '/leave',    icon: <ClipboardList size={20} />, label: 'Leave',
-          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
         { to: '/users',    icon: <User size={20} />,     label: 'Users',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/reports',  icon: <FileText size={20} />, label: 'Reports',
@@ -266,14 +260,12 @@ const MainLayout: React.FC = () => {
         </header>
 
         <main className="flex-1 overflow-auto bg-slate-100 p-4 sm:p-6 lg:p-8">
-          <SubscriptionGate onLogout={handleLogout}>
-            <Outlet />
-          </SubscriptionGate>
+          <Outlet />
         </main>
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 15 · Nov 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 13 · Nov 2026')}</span></p>
           </div>
         </footer>
       </div>
