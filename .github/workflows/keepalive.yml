@@ -26,3 +26,4 @@ jobs:
             done
           done <<< "$PROJECTS"
           exit $fail
+          
