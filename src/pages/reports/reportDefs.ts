@@ -55,7 +55,7 @@ export const REPORTS: ReportDef[] = [
   {
     key: 'audits', title: 'Shop audits', desc: 'Surveys, stock taking and competitor checks done by reps', group: 'Field force',
     rpc: 'report_audits', range: true, agency: true,
-    by: [{ value: 'ALL', label: 'All' }, { value: 'SURVEY', label: 'Survey' }, { value: 'STOCK_TAKE', label: 'Stock take' }, { value: 'COMPETITOR', label: 'Competitor' }],
+    by: [{ value: 'ALL', label: 'All' }, { value: 'SURVEY', label: 'Survey' }, { value: 'STOCK_TAKE', label: 'Stock take' }, { value: 'COMPETITOR', label: 'Competitor' }, { value: 'MERCHANDISING', label: 'Merchandising' }, { value: 'IMAGES', label: 'Images' }],
     columns: () => [{ key: 'date', label: 'Date', type: 'date' }, { key: 'rep', label: 'Rep' }, { key: 'shop', label: 'Shop' }, { key: 'kind', label: 'Type' }, { key: 'summary', label: 'Summary' }, { key: 'photos', label: 'Photos', type: 'int' }, { key: 'notes', label: 'Notes' }],
   },
   {

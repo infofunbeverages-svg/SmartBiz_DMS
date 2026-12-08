@@ -279,6 +279,7 @@ export const bookingService = {
       .from('bookings')
       .insert({
         booking_number:    bookingNumber,
+        ...((booking as any).orderKind === 'SPECIAL' ? { order_kind: 'SPECIAL', special_reason: (booking as any).specialReason ?? null } : {}),
         agency_id:         booking.agencyId,
         sales_rep_id:      booking.salesRepId,
         shop_id:           booking.shopId,

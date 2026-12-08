@@ -20,6 +20,10 @@ const BookingEntry: React.FC<Props> = ({ onSaved }) => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const fromSfa = params.get('from') === 'sfa';
+  const kind = params.get('kind');                       // 'normal' | 'special' | null (office entry)
+  const isSpecial = kind === 'special';
+  const lockPrice = kind === 'normal';
+  const [specialReason, setSpecialReason] = useState('');
 
   const [products, setProducts]     = useState<Product[]>([]);
   const [shopId, setShopId]         = useState('');
@@ -67,7 +71,7 @@ const BookingEntry: React.FC<Props> = ({ onSaved }) => {
   };
 
   const addFreeItem = () => {
-    if (!products.length) return;
+    if (!products.length || lockPrice) return;
     const p = products[0];
     setItems(prev => [...prev, {
       id: Date.now().toString(),
@@ -111,6 +115,7 @@ const BookingEntry: React.FC<Props> = ({ onSaved }) => {
     if (!items.length) { alert('අවම වශයෙන් item 1ක් add කරන්න!'); return; }
     if (creditExceeded) { alert(`Credit limit ඉක්මවා ඇත! Limit: Rs. ${creditLimit.toLocaleString()}, Outstanding: Rs. ${outstanding.toLocaleString()}`); return; }
     if (!user?.agencyId) { alert('Agency scope නැහැ — admin ට කියන්න!'); return; }
+    if (isSpecial && !specialReason.trim()) { alert('Enter the reason for this special order'); return; }
 
     setSaving(true);
     try {
@@ -128,7 +133,8 @@ const BookingEntry: React.FC<Props> = ({ onSaved }) => {
         totalAmount: subtotal,
         notes: notes || undefined,
         status: 'PENDING',
-      });
+        ...(isSpecial ? { orderKind: 'SPECIAL', specialReason: specialReason.trim() } : {}),
+      } as any);
       // an order makes the visit productive (once per shop per day; more orders are still allowed)
       if (user?.role === 'SALES_REP' && shop) {
         const d = new Date(); const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -209,7 +215,7 @@ const BookingEntry: React.FC<Props> = ({ onSaved }) => {
           <div className="flex items-center justify-between">
             <CardTitle>Products / Free Issues / Samples</CardTitle>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={addFreeItem}>+ Free Issue</Button>
+              {!lockPrice && <Button size="sm" variant="outline" onClick={addFreeItem}>+ Free Issue</Button>}
               <Button size="sm" onClick={addItem}><Plus size={14} className="mr-1" />Product</Button>
             </div>
           </div>
@@ -234,7 +240,7 @@ const BookingEntry: React.FC<Props> = ({ onSaved }) => {
                     value={item.quantity}
                     onChange={e => updateItem(item.id, 'quantity', Number(e.target.value))} />
                   {!item.isFree && (
-                    <Input type="number" placeholder="Unit Price"
+                    <Input type="number" placeholder="Unit Price" readOnly={lockPrice}
                       value={item.unitPrice}
                       onChange={e => updateItem(item.id, 'unitPrice', Number(e.target.value))} />
                   )}
@@ -270,6 +276,18 @@ const BookingEntry: React.FC<Props> = ({ onSaved }) => {
           )}
         </CardContent>
       </Card>
+
+      {isSpecial && (
+        <Card>
+          <CardContent className="pt-4 space-y-2">
+            <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-3 py-2">
+              <AlertCircle size={16} className="mt-0.5" /><span>Special order: you can change prices and add free items. It will wait for approval before it can be delivered.</span>
+            </div>
+            <label className="block text-sm font-medium text-gray-700">Reason for special price / offer *</label>
+            <Input value={specialReason} onChange={e => setSpecialReason(e.target.value)} placeholder="e.g. bulk order, festival offer, competitor price" />
+          </CardContent>
+        </Card>
+      )}
 
       {/* Notes */}
       <Card>

@@ -20,7 +20,7 @@ const MyOrders: React.FC = () => {
     if (!user) return;
     const from = new Date(); from.setDate(from.getDate() - 14);
     const { data, error } = await supabase.from('bookings')
-      .select('id, booking_number, booking_date, total_amount, status, invoice_id, printed_at, print_count, shops(name)')
+      .select('id, booking_number, booking_date, total_amount, status, invoice_id, printed_at, print_count, order_kind, approval_status, approval_note, shops(name)')
       .eq('sales_rep_id', user.id).gte('booking_date', from.toISOString().slice(0, 10)).order('created_at', { ascending: false }).limit(200);
     if (error) return setErr(error.message);
     const list = data || [];
@@ -77,7 +77,11 @@ const MyOrders: React.FC = () => {
                   <div className="font-bold">{money(b.total_amount)}</div>
                 </div>
                 <div className="text-xs text-slate-500">{b.booking_number} · {b.booking_date}</div>
-                <div className="mt-1">{chip(s, b)}</div>
+                <div className="mt-1 flex flex-wrap items-center gap-1">{chip(s, b)}
+                  {b.approval_status === 'PENDING' && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">Special · waiting approval</span>}
+                  {b.approval_status === 'APPROVED' && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Special · approved</span>}
+                  {b.approval_status === 'REJECTED' && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Special · rejected{b.approval_note ? `: ${b.approval_note}` : ''}</span>}
+                </div>
               </li>
             );
           })}

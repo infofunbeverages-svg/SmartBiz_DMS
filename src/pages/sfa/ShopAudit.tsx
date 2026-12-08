@@ -5,13 +5,14 @@ import SelfieCapture from '../../components/SelfieCapture';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 
-type Kind = 'survey' | 'stock' | 'competitor';
+type Kind = 'survey' | 'stock' | 'competitor' | 'merch' | 'images';
+const MERCH_CHECKS = ['Our products are on the shelf', 'Planogram / shelf layout followed', 'POSM / posters displayed', 'Price tags visible', 'Cooler stocked and clean', 'Products at eye level'];
 interface Q { id: string; question: string; answer_type: 'YESNO' | 'TEXT' | 'NUMBER' | 'CHOICE'; choices: string[] | null }
 interface Prod { id: string; name: string }
 interface Comp { competitor: string; product: string; price: string; qty: string }
 
-const TITLE: Record<Kind, string> = { survey: 'Shop survey', stock: 'Stock taking', competitor: 'Competitor check' };
-const DB_KIND: Record<Kind, string> = { survey: 'SURVEY', stock: 'STOCK_TAKE', competitor: 'COMPETITOR' };
+const TITLE: Record<Kind, string> = { survey: 'Shop survey', stock: 'Stock taking', competitor: 'Competitor check', merch: 'Merchandising', images: 'Image upload' };
+const DB_KIND: Record<Kind, string> = { survey: 'SURVEY', stock: 'STOCK_TAKE', competitor: 'COMPETITOR', merch: 'MERCHANDISING', images: 'IMAGES' };
 const inputCls = 'w-full h-11 px-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white';
 
 const ShopAudit: React.FC = () => {
@@ -31,6 +32,7 @@ const ShopAudit: React.FC = () => {
   const [search, setSearch] = useState('');
   const [comps, setComps] = useState<Comp[]>([{ competitor: '', product: '', price: '', qty: '' }]);
   const [notes, setNotes] = useState('');
+  const [checks, setChecks] = useState<Record<string, string>>({});
   const [photos, setPhotos] = useState<File[]>([]);
   const [showCam, setShowCam] = useState(false);
   const [pending, setPending] = useState<File | null>(null);
@@ -62,6 +64,11 @@ const ShopAudit: React.FC = () => {
       const items = products.filter(p => qty[p.id] !== undefined && qty[p.id] !== '').map(p => ({ product_id: p.id, name: p.name, qty: Number(qty[p.id]) || 0 }));
       if (items.length === 0) return setErr('Enter the stock quantity of at least one product');
       data = { items, racks: Number(racks) || 0 };
+    } else if (k === 'merch') {
+      if (Object.keys(checks).length === 0) return setErr('Answer at least one check');
+      data = { checks };
+    } else if (k === 'images') {
+      if (photos.length === 0) return setErr('Take at least one photo');
     } else {
       const items = comps.filter(c => c.competitor.trim() || c.product.trim()).map(c => ({ competitor: c.competitor.trim(), product: c.product.trim(), price: Number(c.price) || 0, qty: Number(c.qty) || 0 }));
       if (items.length === 0) return setErr('Enter at least one competitor product');
@@ -130,6 +137,15 @@ const ShopAudit: React.FC = () => {
         </div>
       )}
 
+      {k === 'merch' && MERCH_CHECKS.map(c => (
+        <div key={c} className="card p-3 space-y-2">
+          <div className="text-sm font-medium text-slate-800">{c}</div>
+          <div className="grid grid-cols-2 gap-2">
+            {['Yes', 'No'].map(v => <button key={v} onClick={() => setChecks(a => ({ ...a, [c]: v }))} className={`h-11 rounded-lg font-semibold ${checks[c] === v ? (v === 'Yes' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white') : 'border border-slate-300 text-slate-700'}`}>{v}</button>)}
+          </div>
+        </div>
+      ))}
+
       {k === 'competitor' && (
         <div className="space-y-3">
           {comps.map((c, i) => (
@@ -150,7 +166,7 @@ const ShopAudit: React.FC = () => {
       <label className="block"><span className="block text-sm font-medium mb-1">Notes</span><input className={inputCls} value={notes} onChange={e => setNotes(e.target.value)} /></label>
 
       <div className="rounded-xl border border-slate-200 p-3 space-y-3 bg-white">
-        <div className="flex items-center justify-between"><span className="text-sm font-medium flex items-center gap-2"><Camera size={16} /> Photos</span><span className="text-xs text-slate-500">{photos.length}/3</span></div>
+        <div className="flex items-center justify-between"><span className="text-sm font-medium flex items-center gap-2"><Camera size={16} /> Photos</span><span className="text-xs text-slate-500">{photos.length}/{k === 'images' ? 6 : 3}</span></div>
         {photos.length > 0 && (
           <div className="grid grid-cols-4 gap-2">
             {photos.map((_f, i) => (
@@ -169,7 +185,7 @@ const ShopAudit: React.FC = () => {
               <button onClick={closeCam} className="h-11 px-4 rounded-xl border border-slate-300 font-semibold text-slate-700">Cancel</button>
             </div>
           </div>
-        ) : photos.length < 3 && (
+        ) : photos.length < (k === 'images' ? 6 : 3) && (
           <button onClick={() => { setPending(null); setShowCam(true); }} className="w-full h-11 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><Camera size={18} /> Take photo</button>
         )}
       </div>

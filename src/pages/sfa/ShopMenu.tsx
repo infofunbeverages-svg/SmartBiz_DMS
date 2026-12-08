@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, FilePlus2, ShoppingCart, XCircle, Undo2, MessageSquareWarning, Bell, Receipt, HandCoins, ClipboardList, Boxes, Swords, MapPin, CheckCircle2, AlertCircle, Phone } from 'lucide-react';
+import { ArrowLeft, FilePlus2, ShoppingCart, XCircle, Undo2, MessageSquareWarning, Bell, Receipt, HandCoins, ClipboardList, Boxes, Swords, LayoutGrid, ImagePlus, MapPin, CheckCircle2, AlertCircle, Phone } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { distanceMeters, getPosition } from '../../lib/geo';
@@ -131,7 +131,7 @@ const ShopMenu: React.FC = () => {
 
       {isRep && (
       <div className="grid grid-cols-2 gap-3">
-        <button className={act} onClick={() => navigate(`/bookings/new?shop=${shop.id}&from=sfa`)}><ShoppingCart size={26} className="text-emerald-600" />{agency?.order_type === 'DIRECT_DELIVERY' ? t('Order') : t('Place order')}</button>
+        <button className={act} onClick={() => navigate(`/sfa/shop/${shop.id}/info`)}><ShoppingCart size={26} className="text-emerald-600" />{agency?.order_type === 'DIRECT_DELIVERY' ? t('Order') : t('Place order')}</button>
         <button className={act} disabled={lostDone} onClick={() => setShowLost(s => !s)}><XCircle size={26} className="text-amber-600" />{lostDone ? t('Lost call done') : t('Lost call')}</button>
         <button className={act} onClick={() => navigate(`/returns?shop=${shop.id}`)}><Undo2 size={26} className="text-blue-600" />{t('Return')}</button>
         <button className={act} onClick={() => navigate(`/complaints?shop=${shop.id}`)}><MessageSquareWarning size={26} className="text-red-600" />{t('Complaint')}</button>
@@ -146,6 +146,8 @@ const ShopMenu: React.FC = () => {
           <button className={act} onClick={() => navigate(`/sfa/audit/survey?shop=${shop.id}`)}><ClipboardList size={24} className="text-sky-600" />{t('Survey')}</button>
           <button className={act} onClick={() => navigate(`/sfa/audit/stock?shop=${shop.id}`)}><Boxes size={24} className="text-indigo-600" />{t('Stock take')}</button>
           <button className={act} onClick={() => navigate(`/sfa/audit/competitor?shop=${shop.id}`)}><Swords size={24} className="text-rose-600" />{t('Competitor')}</button>
+          <button className={act} onClick={() => navigate(`/sfa/audit/merch?shop=${shop.id}`)}><LayoutGrid size={24} className="text-amber-600" />{t('Merchandising')}</button>
+          <button className={act} onClick={() => navigate(`/sfa/audit/images?shop=${shop.id}`)}><ImagePlus size={24} className="text-teal-600" />{t('Image upload')}</button>
         </div>
       )}
       {!isRep && (
