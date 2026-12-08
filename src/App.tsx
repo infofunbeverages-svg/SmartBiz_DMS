@@ -56,6 +56,8 @@ import SfaHome from './pages/sfa/SfaHome';
 import ShopMenu from './pages/sfa/ShopMenu';
 import ShopAudit from './pages/sfa/ShopAudit';
 import CustomerInfo from './pages/sfa/CustomerInfo';
+import OrderType from './pages/sfa/OrderType';
+import SpecialOrders from './pages/bookings/SpecialOrders';
 import RouteRequest from './pages/sfa/RouteRequest';
 import RepSummary from './pages/sfa/RepSummary';
 import SurveyQuestions from './pages/admin/SurveyQuestions';
@@ -160,6 +162,8 @@ function App() {
           <Route path="sfa/shop/:id"  element={<ShopMenu />} />
           <Route path="sfa/audit/:kind" element={<ShopAudit />} />
           <Route path="sfa/shop/:id/info" element={<CustomerInfo />} />
+          <Route path="sfa/shop/:id/order" element={<OrderType />} />
+          <Route path="special-orders" element={<SpecialOrders />} />
           <Route path="sfa/route-request" element={<RouteRequest />} />
           <Route path="sfa/summary"   element={<RepSummary />} />
           <Route path="survey-questions" element={<SurveyQuestions />} />
