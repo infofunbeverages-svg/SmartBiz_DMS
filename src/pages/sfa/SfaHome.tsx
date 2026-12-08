@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ClipboardList, Power, Truck, Search, QrCode, MapPin, Bell, Undo2, MessageSquareWarning, Store, BarChart3, Target, Wallet, CalendarOff, CheckCircle2, XCircle, AlertCircle, Lock } from 'lucide-react';
+import { LayoutList, Plus, Navigation, Route as RouteIcon, ClipboardList, Power, Truck, Search, QrCode, MapPin, Bell, Undo2, MessageSquareWarning, Store, BarChart3, Target, Wallet, CalendarOff, CheckCircle2, XCircle, AlertCircle, Lock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { getPosition } from '../../lib/geo';
 import QrScanner from '../../components/QrScanner';
+import RepDashboard from '../../components/sfa/RepDashboard';
 import { useI18n } from '../../lib/i18n';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -18,6 +19,8 @@ const SfaHome: React.FC = () => {
   const [shops, setShops] = useState<any[]>([]);
   const [visits, setVisits] = useState<any[]>([]);
   const [routes, setRoutes] = useState<any[]>([]);
+  const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [optimized, setOptimized] = useState(false);
   const [tour, setTour] = useState<any | null>(null);
   const [onDuty, setOnDuty] = useState(false);
   const [due, setDue] = useState(0);
@@ -35,12 +38,13 @@ const SfaHome: React.FC = () => {
     const [sh, vi, rt, tr, du, rem] = await Promise.all([
       supabase.from('shops').select('*').order('name'),
       supabase.from('sfa_visits').select('shop_id, status').eq('sales_rep_id', user.id).eq('visit_date', today()),
-      supabase.from('routes').select('*').eq('sales_rep_id', user.id),
+      supabase.rpc('my_routes_today'),
       supabase.from('sfa_tours').select('*').eq('sales_rep_id', user.id).eq('tour_date', today()).order('started_at', { ascending: false }).limit(1),
       supabase.from('duty_logs').select('status').eq('sales_rep_id', user.id).eq('duty_date', today()).order('recorded_at', { ascending: false }).limit(1),
       supabase.from('shop_reminders').select('id', { count: 'exact', head: true }).eq('sales_rep_id', user.id).eq('status', 'PENDING').lte('remind_at', new Date().toISOString()),
     ]);
     if (sh.error) setMsg({ type: 'err', text: sh.error.message });
+    if (rt.error) { const fb = await supabase.from('routes').select('*').eq('sales_rep_id', user.id); (rt as any).data = fb.data; }
     setShops(sh.data || []); setVisits(vi.data || []); setRoutes(rt.data || []);
     const t = (tr.data || [])[0] || null;
     setTour(t && t.status === 'ACTIVE' ? t : null);
@@ -59,6 +63,7 @@ const SfaHome: React.FC = () => {
   }, [user]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { getPosition().then(p => setPos({ lat: p.coords.latitude, lng: p.coords.longitude })).catch(() => {}); }, []);
 
   const visitState = useMemo(() => {
     const m = new Map<string, 'P' | 'L'>();
@@ -71,9 +76,25 @@ const SfaHome: React.FC = () => {
     if (filter === 'ROUTE' && routeId) l = l.filter(s => s.route_id === routeId);
     const q = search.trim().toLowerCase();
     if (q) l = l.filter(s => [s.name, s.owner_name, s.area, s.address].some((x: any) => x?.toLowerCase().includes(q)));
+    if (optimized && pos) {
+      // nearest-neighbour order starting from where the rep is standing
+      const withGps = l.filter(s => s.lat != null && s.lng != null), without = l.filter(s => s.lat == null || s.lng == null);
+      const out: any[] = []; let cur = pos; const left = [...withGps];
+      while (left.length) {
+        let bi = 0, bd = Infinity;
+        left.forEach((s, i) => { const d = km(cur.lat, cur.lng, Number(s.lat), Number(s.lng)); if (d < bd) { bd = d; bi = i; } });
+        const nx = left.splice(bi, 1)[0]; out.push(nx); cur = { lat: Number(nx.lat), lng: Number(nx.lng) };
+      }
+      return [...out, ...without];
+    }
     return l;
-  }, [shops, filter, routeId, search]);
+  }, [shops, filter, routeId, search, optimized, pos]);
 
+  const km = (a: number, b: number, c: number, d: number) => {
+    const R = 6371, rad = Math.PI / 180, dLat = (c - a) * rad, dLng = (d - b) * rad;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a * rad) * Math.cos(c * rad) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+  };
   const productive = [...visitState.values()].filter(v => v === 'P').length;
   const lost = [...visitState.values()].filter(v => v === 'L').length;
 
@@ -154,6 +175,8 @@ const SfaHome: React.FC = () => {
           {!onDuty && <Link to="/duty" className="underline font-semibold ml-1">{t('Start duty')}</Link>}</div>
       </div>
 
+      <RepDashboard />
+
       {msg && (
         <div className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
           {msg.type === 'ok' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />} {msg.text}
@@ -175,6 +198,8 @@ const SfaHome: React.FC = () => {
         <Link to="/targets" className={tile}><Target size={22} />{t('My targets')}</Link>
         <Link to="/expense" className={tile}><Wallet size={22} />{t('Expenses')}</Link>
         <Link to="/leave" className={tile}><CalendarOff size={22} />{t('Leave')}</Link>
+        <Link to="/sfa/route-request" className={tile}><RouteIcon size={22} />{t('Route request')}</Link>
+        <Link to="/sfa/more" className={tile}><LayoutList size={22} />{t('More')}</Link>
         <Link to="/sfa/summary" className={tile}><BarChart3 size={22} />{t('My summary')}</Link>
         <Link to="/complaints" className={tile}><MessageSquareWarning size={22} />{t('Complaints')}</Link>
       </div>
@@ -209,7 +234,10 @@ const SfaHome: React.FC = () => {
         </div>
 
         {scanning ? <QrScanner onResult={resolveCode} onClose={() => setScanning(false)} /> : (
-          <button onClick={() => setScanning(true)} className="w-full h-11 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><QrCode size={18} /> {t('Touch to scan outlet')}</button>
+          <div className="grid grid-cols-2 gap-2">
+            <button onClick={() => setScanning(true)} className="h-11 rounded-xl bg-slate-900 text-white font-semibold flex items-center justify-center gap-2"><QrCode size={18} /> {t('Touch to scan outlet')}</button>
+            <button onClick={() => { if (!pos) setMsg({ type: 'err', text: t('Turn on GPS to optimise the order.') }); else setOptimized(o => !o); }} className={`h-11 rounded-xl font-semibold flex items-center justify-center gap-2 ${optimized ? 'bg-teal-500 text-white' : 'bg-slate-200 text-slate-800'}`}><Navigation size={18} /> {t('Optimize')}</button>
+          </div>
         )}
 
         {requireQr ? (
@@ -244,13 +272,15 @@ const SfaHome: React.FC = () => {
                       <div className="h-10 w-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center"><Store size={18} /></div>
                       <div className="flex-1 min-w-0">
                         <div className="font-semibold text-slate-900 truncate">{s.name}</div>
+                        {s.customer_code && <div className="text-[11px] text-slate-400 truncate">{t('Customer Code')} : {s.customer_code}</div>}
                         <div className="text-xs text-slate-500 truncate">{[s.address, s.area].filter(Boolean).join(' · ')}</div>
+                        {pos && s.lat != null && s.lng != null && <div className="text-[11px] text-slate-400">{km(pos.lat, pos.lng, Number(s.lat), Number(s.lng)).toFixed(1)} Km</div>}
                       </div>
                       {st === 'P' && <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1"><CheckCircle2 size={14} /> {t('Order')}</span>}
                       {st === 'L' && <span className="text-xs font-semibold text-amber-600 flex items-center gap-1"><XCircle size={14} /> {t('Lost')}</span>}
                     </button>
                     {s.lat != null && s.lng != null && (
-                      <a href={`https://www.google.com/maps?q=${s.lat},${s.lng}`} target="_blank" rel="noreferrer" className="p-2 text-red-500"><MapPin size={22} /></a>
+                      <a href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`} target="_blank" rel="noreferrer" className="p-2 text-red-500"><MapPin size={22} /></a>
                     )}
                   </li>
                 );
@@ -259,6 +289,7 @@ const SfaHome: React.FC = () => {
           </>
         )}
       </div>
+      {isRep && <Link to="/shops?new=1" className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-teal-500 text-white shadow-lg flex items-center justify-center z-40" aria-label="Add shop"><Plus size={26} /></Link>}
     </div>
   );
 };

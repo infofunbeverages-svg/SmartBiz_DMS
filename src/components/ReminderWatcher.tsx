@@ -35,8 +35,8 @@ const ReminderWatcher = () => {
       if (!fresh.length) return;
       fresh.forEach(r => seen.add(r.id));
       sessionStorage.setItem(KEY, JSON.stringify([...seen]));
-      beep();
-      if ('Notification' in window && Notification.permission === 'granted') {
+      if (localStorage.getItem('sfa_pref_sound') !== '0') beep();
+      if (localStorage.getItem('sfa_pref_browser') !== '0' && 'Notification' in window && Notification.permission === 'granted') {
         fresh.slice(0, 3).forEach(r => new Notification(`Reminder: ${r.shops?.name || 'Shop'}`, { body: r.reason || r.note || 'Visit due', tag: r.id }));
       }
     };

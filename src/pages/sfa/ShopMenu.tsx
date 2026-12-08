@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, FilePlus2, ShoppingCart, XCircle, Undo2, MessageSquareWarning, Bell, Receipt, HandCoins, ClipboardList, Boxes, Swords, LayoutGrid, ImagePlus, MapPin, CheckCircle2, AlertCircle, Phone } from 'lucide-react';
+import { ArrowLeft, FilePlus2, ShoppingCart, XCircle, Undo2, MessageSquareWarning, Bell, Receipt, HandCoins, ClipboardList, Boxes, Swords, Package, LayoutGrid, ImagePlus, MapPin, CheckCircle2, AlertCircle, Phone } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { distanceMeters, getPosition } from '../../lib/geo';
@@ -148,6 +148,8 @@ const ShopMenu: React.FC = () => {
           <button className={act} onClick={() => navigate(`/sfa/audit/competitor?shop=${shop.id}`)}><Swords size={24} className="text-rose-600" />{t('Competitor')}</button>
           <button className={act} onClick={() => navigate(`/sfa/audit/merch?shop=${shop.id}`)}><LayoutGrid size={24} className="text-amber-600" />{t('Merchandising')}</button>
           <button className={act} onClick={() => navigate(`/sfa/audit/images?shop=${shop.id}`)}><ImagePlus size={24} className="text-teal-600" />{t('Image upload')}</button>
+          <button className={act} onClick={() => navigate(`/sfa/return-request?shop=${shop.id}`)}><Undo2 size={24} className="text-orange-600" />{t('Return request')}</button>
+          <button className={act} onClick={() => navigate(`/sfa/assets?shop=${shop.id}`)}><Package size={24} className="text-green-700" />{t('Assets')}</button>
         </div>
       )}
       {!isRep && (
