@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 
 interface K {
   target: number; sales: number; gross: number; discount: number; bills: number; cancelled: number; lines: number; visits: number;
-  productive_calls: number; visit_shops: number; productive_shops: number; total_shops: number; items_sold: number; total_items: number;
+  asset_outlets?: number; asset_checked?: number; productive_calls: number; visit_shops: number; productive_shops: number; total_shops: number; items_sold: number; total_items: number;
 }
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const money = (n: number) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -72,7 +72,7 @@ const RepDashboard: React.FC = () => {
         <Tile label="Outlet Visit" value={`${k?.visit_shops ?? 0}/${k?.total_shops ?? 0}`} bg="bg-lime-800" />
         <Tile label="Item Reach" value={`${k?.items_sold ?? 0}/${k?.total_items ?? 0}`} bg="bg-gray-500" />
         <Tile label="Productive Outlet" value={`${k?.productive_shops ?? 0}`} bg="bg-slate-700" />
-        <Tile label="Asset Outlet Coverage" value="0" bg="bg-green-600" />
+        <Tile label="Asset Outlet Coverage" value={`${k?.asset_checked ?? 0}/${k?.asset_outlets ?? 0}`} bg="bg-green-600" />
         <Tile label="Cancellation Ratio" value={`${cancelRatio} %`} bg="bg-teal-500" />
       </div>
       <p className="text-[11px] text-slate-400">Daily target = monthly sales target ÷ 26 working days.</p>
