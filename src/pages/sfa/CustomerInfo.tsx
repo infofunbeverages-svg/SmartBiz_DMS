@@ -17,7 +17,7 @@ const CustomerInfo: React.FC = () => {
   const navigate = useNavigate();
   const [info, setInfo] = useState<Info | null>(null);
   const [err, setErr] = useState('');
-  const next = params.get('next') || `/sfa/shop/${id}/order`;
+  const next = params.get('next') || `/bookings/new?shop=${id}&from=sfa`;
 
   useEffect(() => {
     supabase.rpc('shop_insights', { p_shop: id }).then(({ data, error }) => {

@@ -56,13 +56,6 @@ import SfaHome from './pages/sfa/SfaHome';
 import ShopMenu from './pages/sfa/ShopMenu';
 import ShopAudit from './pages/sfa/ShopAudit';
 import CustomerInfo from './pages/sfa/CustomerInfo';
-import OrderType from './pages/sfa/OrderType';
-import SpecialOrders from './pages/bookings/SpecialOrders';
-import ReturnRequest from './pages/sfa/ReturnRequest';
-import ReturnRequests from './pages/returns/ReturnRequests';
-import Assets from './pages/assets/Assets';
-import AssetEye from './pages/sfa/AssetEye';
-import { SfaMore, ReportTree, RepProducts, RepCustomers, NotificationSettings, UserGuide } from './pages/sfa/SfaMore';
 import RouteRequest from './pages/sfa/RouteRequest';
 import RepSummary from './pages/sfa/RepSummary';
 import SurveyQuestions from './pages/admin/SurveyQuestions';
@@ -167,18 +160,6 @@ function App() {
           <Route path="sfa/shop/:id"  element={<ShopMenu />} />
           <Route path="sfa/audit/:kind" element={<ShopAudit />} />
           <Route path="sfa/shop/:id/info" element={<CustomerInfo />} />
-          <Route path="sfa/shop/:id/order" element={<OrderType />} />
-          <Route path="special-orders" element={<SpecialOrders />} />
-          <Route path="sfa/return-request" element={<ReturnRequest />} />
-          <Route path="return-requests" element={<ReturnRequests />} />
-          <Route path="assets" element={<Assets />} />
-          <Route path="sfa/assets" element={<AssetEye />} />
-          <Route path="sfa/more" element={<SfaMore />} />
-          <Route path="sfa/reports" element={<ReportTree />} />
-          <Route path="sfa/products" element={<RepProducts />} />
-          <Route path="sfa/customers" element={<RepCustomers />} />
-          <Route path="sfa/notifications" element={<NotificationSettings />} />
-          <Route path="sfa/guide" element={<UserGuide />} />
           <Route path="sfa/route-request" element={<RouteRequest />} />
           <Route path="sfa/summary"   element={<RepSummary />} />
           <Route path="survey-questions" element={<SurveyQuestions />} />

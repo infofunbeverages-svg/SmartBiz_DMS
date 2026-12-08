@@ -12,8 +12,8 @@ import { UserRole } from '../../types/user';
 const MAX_PHOTOS = 4;
 const emptyForm = {
   name: '', owner_name: '', purchasing_person: '', purchasing_person_phone: '', phone: '',
-  address: '', address_line2: '', area: '', br_number: '',
-  shop_type: 'Retail', agency_id: '', credit_limit: 0,
+  address: '', address_line2: '', area: '', br_number: '', nic_number: '', town: '', shop_class: 'Retail', channel: '',
+  shop_type: 'Retail', agency_id: '', credit_limit: 0, credit_days: 0,
 };
 type Gps = { lat: number; lng: number } | null;
 const inputCls = 'w-full h-11 px-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500';
@@ -158,6 +158,7 @@ const ShopsDashboard: React.FC = () => {
       name: s.name || '', owner_name: s.owner_name || '', purchasing_person: s.purchasing_person || '',
       purchasing_person_phone: s.purchasing_person_phone || '', phone: s.phone || '',
       address: s.address || '', address_line2: s.address_line2 || '', area: s.area || '', br_number: s.br_number || '',
+      nic_number: s.nic_number || '', town: s.town || '', shop_class: s.shop_class || 'Retail', channel: s.channel || '', credit_days: Number(s.credit_days || 0),
       shop_type: s.shop_type || 'Retail', agency_id: s.agency_id || '', credit_limit: Number(s.credit_limit || 0),
     });
     setLands(s.land_numbers?.length ? s.land_numbers : ['']);
@@ -382,6 +383,20 @@ const ShopsDashboard: React.FC = () => {
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label className={labelCls}>NIC Number</label><input className={inputCls} value={form.nic_number} onChange={e => set('nic_number', e.target.value)} /></div>
+                <div><label className={labelCls}>Town</label><input className={inputCls} value={form.town} onChange={e => set('town', e.target.value)} /></div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label className={labelCls}>Class</label>
+                  <select className={inputCls} value={form.shop_class} onChange={e => set('shop_class', e.target.value)}>
+                    <option>Retail</option><option>Horeca</option><option>Wholesale</option><option>Supermarket</option><option>Institution</option>
+                  </select></div>
+                <div><label className={labelCls}>Channel</label>
+                  <select className={inputCls} value={form.channel} onChange={e => set('channel', e.target.value)}>
+                    <option value="">-- Select --</option><option>General Trade</option><option>Modern Trade</option><option>Horeca</option><option>Institutional</option>
+                  </select></div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className={labelCls}>Shop Type</label>
                   <select className={inputCls} value={form.shop_type} onChange={e => set('shop_type', e.target.value)}>
@@ -391,6 +406,10 @@ const ShopsDashboard: React.FC = () => {
                 <div>
                   <label className={labelCls}>Credit Limit</label>
                   <input type="number" min={0} className={inputCls} value={form.credit_limit} onChange={e => set('credit_limit', Number(e.target.value))} />
+                </div>
+                <div>
+                  <label className={labelCls}>Credit Days</label>
+                  <input type="number" min={0} className={inputCls} value={form.credit_days} onChange={e => set('credit_days', Number(e.target.value))} />
                 </div>
               </div>
 
