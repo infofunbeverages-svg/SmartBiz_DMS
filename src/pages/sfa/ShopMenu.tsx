@@ -90,7 +90,7 @@ const ShopMenu: React.FC = () => {
 
   return (
     <div className="p-4 md:p-6 max-w-2xl mx-auto space-y-4">
-      <button onClick={() => navigate('/sfa')} className="flex items-center gap-1 text-sm text-slate-600"><ArrowLeft size={16} /> {t('Back to shops')}</button>
+      <button onClick={() => navigate('/sfa/shops')} className="flex items-center gap-1 text-sm text-slate-600"><ArrowLeft size={16} /> {t('Back to shops')}</button>
 
       <div className="card p-4 space-y-2">
         <div className="flex items-start justify-between gap-2">

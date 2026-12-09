@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LayoutList, Plus, Navigation, Route as RouteIcon, ClipboardList, Power, Truck, Search, QrCode, MapPin, Bell, Undo2, MessageSquareWarning, Store, BarChart3, Target, Wallet, CalendarOff, CheckCircle2, XCircle, AlertCircle, Lock } from 'lucide-react';
+import { LayoutDashboard, LayoutList, Plus, Navigation, Route as RouteIcon, ClipboardList, Power, Truck, Search, QrCode, MapPin, Bell, Undo2, MessageSquareWarning, Store, BarChart3, Target, Wallet, CalendarOff, CheckCircle2, XCircle, AlertCircle, Lock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { getPosition } from '../../lib/geo';
@@ -11,11 +11,28 @@ import { useI18n } from '../../lib/i18n';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
-const SfaHome: React.FC = () => {
+const SfaTabs: React.FC<{ page: 'HOME' | 'SHOPS' }> = ({ page }) => {
+  const { t } = useI18n();
+  const tabs: [('HOME' | 'SHOPS'), string, string, React.ReactNode][] = [
+    ['HOME', '/sfa', t('Home'), <LayoutDashboard size={16} />],
+    ['SHOPS', '/sfa/shops', t('Shops'), <Store size={16} />],
+  ];
+  return (
+    <div className="flex bg-slate-200/70 rounded-2xl p-1 gap-1">
+      {tabs.map(([k, to, label, icon]) => (
+        <Link key={k} to={to} replace className={`flex-1 h-10 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition ${page === k ? 'bg-white text-indigo-700 shadow' : 'text-slate-500'}`}>{icon}{label}</Link>
+      ))}
+    </div>
+  );
+};
+
+const SfaHome: React.FC<{ page?: 'HOME' | 'SHOPS' }> = ({ page = 'HOME' }) => {
   const { t } = useI18n();
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const isRep = user?.role === 'SALES_REP';
+  const showHome = isRep && page === 'HOME';
+  const showShops = !isRep || page === 'SHOPS';
   const [shops, setShops] = useState<any[]>([]);
   const [visits, setVisits] = useState<any[]>([]);
   const [routes, setRoutes] = useState<any[]>([]);
@@ -162,8 +179,10 @@ const SfaHome: React.FC = () => {
           )}
         </>
       )}
+      {isRep && <SfaTabs page={page} />}
       {isRep && (
         <>
+      {showHome && (<>
       <div className="rounded-3xl p-5 text-white bg-gradient-to-br from-[#162f55] to-[#0a1730] shadow-lg">
         <div className="text-sm opacity-80">{t('Hello')} {user?.name || ''} · {today()}</div>
         <div className="mt-1 flex gap-6">
@@ -176,13 +195,20 @@ const SfaHome: React.FC = () => {
       </div>
 
       <RepDashboard />
-
+      </>)}
       {msg && (
         <div className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
           {msg.type === 'ok' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />} {msg.text}
         </div>
       )}
 
+      {showHome && (
+        <Link to="/sfa/shops" className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-sm font-semibold ${tour ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
+          <span className="flex items-center gap-2"><Truck size={18} /> {tour ? t('Sales tour in progress') : t('Sales tour not started')}</span>
+          <span>{tour ? t('Open shops') : t('Start tour')} →</span>
+        </Link>
+      )}
+      {showHome && (<>
       {due > 0 && (
         <Link to="/sfa/reminders" className="flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm font-semibold">
           <Bell size={18} /> {t(due > 1 ? '{n} reminders due — tap to open' : '{n} reminder due — tap to open', { n: due })}
@@ -204,6 +230,9 @@ const SfaHome: React.FC = () => {
         <Link to="/complaints" className={tile}><MessageSquareWarning size={22} />{t('Complaints')}</Link>
       </div>
 
+
+      </>)}
+      {showShops && (<>
       {tour ? (
         <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3"><Truck className="text-emerald-700" />
@@ -224,9 +253,11 @@ const SfaHome: React.FC = () => {
         </div>
       )}
 
+      </>)}
         </>
       )}
 
+      {showShops && (
       <div className="card p-4 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-bold text-slate-900">{t('Shops')}</h2>
@@ -289,7 +320,8 @@ const SfaHome: React.FC = () => {
           </>
         )}
       </div>
-      {isRep && <Link to="/shops?new=1" className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-teal-500 text-white shadow-lg flex items-center justify-center z-40" aria-label="Add shop"><Plus size={26} /></Link>}
+      )}
+      {isRep && showShops && <Link to="/shops?new=1" className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-teal-500 text-white shadow-lg flex items-center justify-center z-40" aria-label="Add shop"><Plus size={26} /></Link>}
     </div>
   );
 };

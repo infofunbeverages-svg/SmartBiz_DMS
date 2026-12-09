@@ -268,7 +268,7 @@ const ShopsDashboard: React.FC = () => {
         : await supabase.from('shops').insert([payload]);
       if (error) throw error;
       setOpen(false);
-      if (isRep && !editId) { navigate('/sfa'); return; }
+      if (isRep && !editId) { navigate('/sfa/shops'); return; }
       fetchShops();
     } catch (err: any) {
       setMsg({ type: 'err', text: err.message || 'Could not save the shop' });

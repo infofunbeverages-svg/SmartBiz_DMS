@@ -53,6 +53,7 @@ import ReportsDashboard from './pages/reports/Dashboard';
 import RouteOptimization from './pages/routes/RouteOptimization';
 
 import SfaHome from './pages/sfa/SfaHome';
+import MyProfile from './pages/profile/MyProfile';
 import ShopMenu from './pages/sfa/ShopMenu';
 import ShopAudit from './pages/sfa/ShopAudit';
 import CustomerInfo from './pages/sfa/CustomerInfo';
@@ -163,7 +164,9 @@ function App() {
           <Route path="agency-stock"  element={<AgencyStock />} />
           <Route path="route-plans"   element={<RoutePlans />} />
           <Route path="visits"        element={<ShopVisits />} />
-          <Route path="sfa"           element={<SfaHome />} />
+          <Route path="sfa"           element={<SfaHome page="HOME" />} />
+          <Route path="sfa/shops"      element={<SfaHome page="SHOPS" />} />
+          <Route path="profile"        element={<MyProfile />} />
           <Route path="sfa/shop/:id"  element={<ShopMenu />} />
           <Route path="sfa/audit/:kind" element={<ShopAudit />} />
           <Route path="sfa/shop/:id/info" element={<CustomerInfo />} />

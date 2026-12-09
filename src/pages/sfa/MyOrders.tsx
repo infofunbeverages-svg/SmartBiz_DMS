@@ -50,7 +50,7 @@ const MyOrders: React.FC = () => {
     <div className="p-4 md:p-6 max-w-2xl mx-auto space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2"><ClipboardList /> {t('My orders')}</h1>
-        <Link to="/sfa" className="text-sm underline text-blue-700">{t('Back to shops')}</Link>
+        <Link to="/sfa/shops" className="text-sm underline text-blue-700">{t('Back to shops')}</Link>
       </div>
       {err && <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{err}</div>}
       {notPrinted > 0 && (

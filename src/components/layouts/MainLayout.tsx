@@ -1,3 +1,5 @@
+import NotificationBell from '../NotificationBell';
+import ProfileAvatar from '../ProfileAvatar';
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -166,6 +168,7 @@ const MainLayout: React.FC = () => {
       { to: '/complaints',    icon: <MessageSquareWarning size={20} />, label: 'Complaints', roles: R },
       { to: '/route-plans',   icon: <CalendarDays size={20} />,  label: 'Route Plans', roles: R },
       { to: '/shops',         icon: <Store size={20} />,         label: 'Shops',      roles: R },
+      { to: '/profile',       icon: <User size={20} />,          label: 'My profile', roles: R },
     ],
   }];
   const visibleGroups = user?.role === UserRole.SALES_REP ? repGroups : navGroups;
@@ -248,13 +251,9 @@ const MainLayout: React.FC = () => {
 
               <div className="flex items-center space-x-3">
                 <LanguageSwitcher />
-                <button className="p-1 rounded-full text-gray-400 hover:text-gray-500 focus:outline-none">
-                  <Bell size={20} />
-                </button>
+                <NotificationBell />
                 <div className="flex items-center">
-                  <div className="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700">
-                    <User size={16} />
-                  </div>
+                  <ProfileAvatar />
                   <div className="ml-2 hidden sm:block">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-gray-700">{user.name}</span>
@@ -283,7 +282,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 22 · Dec 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 23 · Dec 2026')}</span></p>
           </div>
         </footer>
       </div>

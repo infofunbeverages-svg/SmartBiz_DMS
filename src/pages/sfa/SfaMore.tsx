@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, BarChart3, Boxes, Users, BookOpen, Bell, Wallet, CalendarOff, Target, MessageSquareWarning, ChevronRight, Search } from 'lucide-react';
+import { User as UserIcon, ArrowLeft, BarChart3, Boxes, Users, BookOpen, Bell, Wallet, CalendarOff, Target, MessageSquareWarning, ChevronRight, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
@@ -12,6 +12,7 @@ export const SfaMore: React.FC = () => {
   const { t } = useI18n();
   const nav = useNavigate();
   const items: [string, string, React.ReactNode][] = [
+    ['/profile', 'My profile', <UserIcon size={20} />],
     ['/sfa/reports', 'Report Tree', <BarChart3 size={20} />], ['/sfa/products', 'All Products', <Boxes size={20} />], ['/sfa/customers', 'All Customers', <Users size={20} />],
     ['/complaints', 'Complaints', <MessageSquareWarning size={20} />], ['/expense', 'Expenses', <Wallet size={20} />], ['/leave', 'Leave', <CalendarOff size={20} />],
     ['/targets', 'My targets', <Target size={20} />], ['/sfa/notifications', 'Notification settings', <Bell size={20} />], ['/sfa/guide', 'User guide', <BookOpen size={20} />],
