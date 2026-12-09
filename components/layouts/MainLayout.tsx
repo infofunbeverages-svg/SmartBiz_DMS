@@ -3,13 +3,17 @@ import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu, X, LayoutDashboard, Package, ShoppingCart, Truck,
   Users, Receipt, Power, QrCode, MapPin, CalendarDays, FileText, Boxes, Undo2, MessageSquareWarning, BarChart3, LogOut, Store, Settings, CreditCard,
-  FileText, Building, Map, ChevronDown, Bell, User,
+  Building, Map, ChevronDown, Bell, User,
   Search, TrendingUp, Wallet, ClipboardList, Eye,
 } from 'lucide-react';
 import { useAuthStore } from '../../lib/auth';
+import SubscriptionGate from '../SubscriptionGate';
 import { UserRole } from '../../types/user';
 import { getRoleLabel, isViewOnly } from '../../lib/permissions';
 import Button from '../ui/Button';
+import LanguageSwitcher from '../LanguageSwitcher';
+import { useI18n } from '../../lib/i18n';
+
 
 interface NavItemProps {
   to: string;
@@ -42,6 +46,7 @@ interface NavGroup {
 const ALL_ROLES = Object.values(UserRole);
 
 const MainLayout: React.FC = () => {
+  const { t } = useI18n();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location  = useLocation();
   const navigate  = useNavigate();
@@ -64,8 +69,14 @@ const MainLayout: React.FC = () => {
       items: [
         { to: '/duty',       icon: <Power size={20} />,           label: 'Duty On/Off',
           roles: [UserRole.SALES_REP, UserRole.CASH_COLLECTOR, UserRole.AREA_SALES_MANAGER, UserRole.SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.SUPER_ADMIN] },
+        { to: '/sfa',        icon: <ClipboardList size={20} />,  label: 'Sell (SFA)',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK] },
         { to: '/billing',    icon: <FileText size={20} />,        label: 'Billing',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_REP, UserRole.SALES_MANAGER, UserRole.ACCOUNTANT] },
+        { to: '/deliveries', icon: <Truck size={20} />,         label: 'Deliveries & Print',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER] },
+        { to: '/targets', icon: <TrendingUp size={20} />, label: 'Targets',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
         { to: '/sales-reports', icon: <BarChart3 size={20} />,   label: 'Sales Reports',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.ACCOUNTANT] },
         { to: '/complaints', icon: <MessageSquareWarning size={20} />, label: 'Complaints',
@@ -80,8 +91,8 @@ const MainLayout: React.FC = () => {
           roles: [UserRole.SALES_REP, UserRole.AREA_SALES_MANAGER, UserRole.SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.SUPER_ADMIN] },
         { to: '/shop-qr',    icon: <QrCode size={20} />,          label: 'Shop QR Codes',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.AREA_SALES_MANAGER] },
-        { to: '/bookings',   icon: <ClipboardList size={20} />,   label: 'Bookings (SFA)',
-          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.SALES_REP, UserRole.CASH_COLLECTOR] },
+        { to: '/bookings',   icon: <ClipboardList size={20} />,   label: 'Bookings',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.SALES_REP, UserRole.CASH_COLLECTOR] },
         { to: '/shops',      icon: <Store size={20} />,           label: 'Shops',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.SALES_REP] },
         { to: '/routes',     icon: <Map size={20} />,             label: 'Routes',
@@ -96,14 +107,20 @@ const MainLayout: React.FC = () => {
         { to: '/accounts',   icon: <Wallet size={20} />,    label: 'Accounts',  roles: ALL_ROLES },
         { to: '/finance',    icon: <CreditCard size={20} />, label: 'Finance',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.ACCOUNTANT, UserRole.AGENCY_OWNER] },
+        { to: '/collections', icon: <Wallet size={20} />, label: 'Collections',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.ACCOUNTANT, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.CASH_COLLECTOR] },
+        { to: '/profit-loss', icon: <TrendingUp size={20} />, label: 'Profit & Loss',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.ACCOUNTANT, UserRole.AGENCY_OWNER] },
         { to: '/expense',    icon: <Receipt size={20} />,   label: 'Expense',
-          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.ACCOUNTANT] },
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.ACCOUNTANT, UserRole.AGENCY_CLERK] },
       ],
     },
     {
       label: 'System Admin',
       items: [
         { to: '/admin/companies',       icon: <Building size={20} />, label: 'Companies',        roles: [UserRole.SUPER_ADMIN] },
+        { to: '/admin/subscriptions',   icon: <CreditCard size={20} />, label: 'Subscriptions',  roles: [UserRole.SUPER_ADMIN] },
+        { to: '/admin/bill-templates',  icon: <FileText size={20} />, label: 'Bill Templates',  roles: [UserRole.SUPER_ADMIN] },
         { to: '/admin/agencies',        icon: <Building size={20} />, label: 'Agencies',         roles: [UserRole.SUPER_ADMIN] },
         { to: '/admin/users',           icon: <User size={20} />,     label: 'User Management',  roles: [UserRole.SUPER_ADMIN] },
         { to: '/admin/master-inventory',icon: <Package size={20} />,  label: 'Master Inventory', roles: [UserRole.SUPER_ADMIN] },
@@ -114,15 +131,44 @@ const MainLayout: React.FC = () => {
       items: [
         { to: '/hr',       icon: <Users size={20} />,    label: 'Human Resources',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
+        { to: '/return-requests', icon: <Undo2 size={20} />, label: 'Return Requests',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
+        { to: '/assets', icon: <Boxes size={20} />, label: 'Assets',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK] },
+        { to: '/special-orders', icon: <ClipboardList size={20} />, label: 'Special Orders',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
+        { to: '/sfa/route-request', icon: <Map size={20} />, label: 'Route Requests',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
+        { to: '/survey-questions', icon: <ClipboardList size={20} />, label: 'Survey Questions',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
+        { to: '/leave',    icon: <ClipboardList size={20} />, label: 'Leave',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
         { to: '/users',    icon: <User size={20} />,     label: 'Users',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/reports',  icon: <FileText size={20} />, label: 'Reports',
-          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.ACCOUNTANT] },
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.ACCOUNTANT, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
         { to: '/settings', icon: <Settings size={20} />, label: 'Settings',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
       ],
     },
   ];
+
+  // Sales reps work from one SFA flow only (no separate Orders / Billing / Bookings menus)
+  const R = [UserRole.SALES_REP];
+  const repGroups: NavGroup[] = [{
+    label: 'Sales (SFA)',
+    items: [
+      { to: '/sfa',           icon: <ClipboardList size={20} />, label: 'SFA Home',   roles: R },
+      { to: '/sfa/orders',    icon: <ClipboardList size={20} />, label: 'My orders',  roles: R },
+      { to: '/sfa/reminders', icon: <Bell size={20} />,          label: 'Reminders',  roles: R },
+      { to: '/duty',          icon: <Power size={20} />,         label: 'Duty On/Off', roles: R },
+      { to: '/returns',       icon: <Undo2 size={20} />,         label: 'Returns',    roles: R },
+      { to: '/complaints',    icon: <MessageSquareWarning size={20} />, label: 'Complaints', roles: R },
+      { to: '/route-plans',   icon: <CalendarDays size={20} />,  label: 'Route Plans', roles: R },
+      { to: '/shops',         icon: <Store size={20} />,         label: 'Shops',      roles: R },
+    ],
+  }];
+  const visibleGroups = user?.role === UserRole.SALES_REP ? repGroups : navGroups;
 
   const handleLogout = () => { logout(); navigate('/login'); };
 
@@ -158,15 +204,15 @@ const MainLayout: React.FC = () => {
           <div className="overflow-y-auto max-h-[calc(100vh-200px)] sidebar-scroll">
             <style>{`.sidebar-scroll { scrollbar-width: thin; scrollbar-color: #4b5563 rgba(30,64,175,0.1); } .sidebar-scroll::-webkit-scrollbar { width: 6px; } .sidebar-scroll::-webkit-scrollbar-track { background: rgba(30,64,175,0.1); } .sidebar-scroll::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }`}</style>
             <nav className="px-2 space-y-6">
-              {navGroups.map((group, gi) => {
+              {visibleGroups.map((group, gi) => {
                 const filtered = group.items.filter(item => hasPermission(item.roles));
                 if (!filtered.length) return null;
                 return (
                   <div key={gi}>
-                    <h3 className="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">{group.label}</h3>
+                    <h3 className="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">{t(group.label)}</h3>
                     <ul className="space-y-1">
                       {filtered.map((item, ii) => (
-                        <NavItem key={ii} to={item.to} icon={item.icon} label={item.label}
+                        <NavItem key={ii} to={item.to} icon={item.icon} label={t(item.label)}
                           active={location.pathname.startsWith(item.to)} onClick={() => setSidebarOpen(false)} />
                       ))}
                     </ul>
@@ -174,9 +220,9 @@ const MainLayout: React.FC = () => {
                 );
               })}
               <div>
-                <h3 className="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">Account</h3>
+                <h3 className="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('Account')}</h3>
                 <ul className="space-y-1">
-                  <NavItem to="#" icon={<LogOut size={20} />} label="Logout" active={false} onClick={handleLogout} />
+                  <NavItem to="#" icon={<LogOut size={20} />} label={t('Logout')} active={false} onClick={handleLogout} />
                 </ul>
               </div>
             </nav>
@@ -196,11 +242,12 @@ const MainLayout: React.FC = () => {
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Search className="h-5 w-5 text-gray-400" />
                   </div>
-                  <input type="text" placeholder="Search..." className="block w-full bg-gray-100 border border-transparent rounded-xl py-2.5 pl-10 pr-3 text-sm placeholder-gray-500 focus:outline-none focus:bg-white focus:border-blue-300" />
+                  <input type="text" placeholder={t('Search...')} className="block w-full bg-gray-100 border border-transparent rounded-xl py-2.5 pl-10 pr-3 text-sm placeholder-gray-500 focus:outline-none focus:bg-white focus:border-blue-300" />
                 </div>
               </div>
 
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-3">
+                <LanguageSwitcher />
                 <button className="p-1 rounded-full text-gray-400 hover:text-gray-500 focus:outline-none">
                   <Bell size={20} />
                 </button>
@@ -215,7 +262,7 @@ const MainLayout: React.FC = () => {
                       {viewOnly && (
                         <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
                           <Eye size={11} />
-                          View Only
+                          {t('View Only')}
                         </span>
                       )}
                     </div>
@@ -229,12 +276,14 @@ const MainLayout: React.FC = () => {
         </header>
 
         <main className="flex-1 overflow-auto bg-slate-100 p-4 sm:p-6 lg:p-8">
-          <Outlet />
+          <SubscriptionGate onLogout={handleLogout}>
+            <Outlet />
+          </SubscriptionGate>
         </main>
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>All rights reserved Smartbiz DMS 2026 <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">Terms &amp; conditions</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">Privacy Policy</Link></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 20 · Dec 2026')}</span></p>
           </div>
         </footer>
       </div>

@@ -2,6 +2,9 @@ import { create } from 'zustand';
 import { User, UserRole } from '../types';
 import { supabase } from './supabase';
 import { toLoginEmail } from './loginName';
+import { isAutoLogoutRole, wasBrowserClosed } from './autoLogout';
+
+const NO_AGENCY_MSG = 'Your account is not linked to an agency yet. Please contact your admin.';
 
 const normalizeRole = (role: string | null | undefined): UserRole => {
   if (!role) return UserRole.SALES_REP;
@@ -29,6 +32,38 @@ const mapProfileToUser = (
   updatedAt:        new Date().toISOString(),
 });
 
+/** Wipes any stored Supabase session (synchronously, never waits on the auth lock). */
+const purgeStoredSession = () => {
+  try { Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ }
+};
+
+/** If the auth client is stuck (stale token / lock), clear the token and reload ONCE so the user lands on the login page. */
+const hardResetOnce = () => {
+  purgeStoredSession();
+  try {
+    if (!sessionStorage.getItem('sb_hard_reset')) {
+      sessionStorage.setItem('sb_hard_reset', '1');
+      window.location.reload();
+    }
+  } catch { /* ignore */ }
+};
+
+/** Reads the session but never hangs, and wipes a broken/stale token ("Invalid Refresh Token") so the user just gets the login page. */
+const getSessionSafe = async () => {
+  try {
+    const res = await Promise.race([
+      supabase.auth.getSession(),
+      new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Refresh Token timeout')), 6000)),
+    ]);
+    if (res.error && /refresh token/i.test(res.error.message || '')) throw res.error;
+    return res;
+  } catch (e) {
+    purgeStoredSession();
+    void supabase.auth.signOut({ scope: 'local' }).catch(() => {}); // fire-and-forget: awaiting it can hang
+    return { data: { session: null }, error: e as Error };
+  }
+};
+
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
@@ -50,10 +85,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   checkSession: async () => {
     // Only show the full-screen loader on the first check; re-checks must not unmount the page (caused endless 'Loading...' on admin pages)
-    if (!get().isAuthenticated) set({ isLoading: true });
+    const wasAuthenticated = get().isAuthenticated;
+    if (!wasAuthenticated) set({ isLoading: true });
     set({ profileDebug: null });
+    // watchdog: if anything below hangs, never leave the user on an endless spinner
+    const watchdog = setTimeout(() => {
+      if (get().isLoading) { set({ user: null, isAuthenticated: false, isLoading: false }); hardResetOnce(); }
+    }, 12000);
     try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const { data: { session }, error: sessionError } = await getSessionSafe();
       if (sessionError || !session?.user) {
         set({ user: null, isAuthenticated: false, isLoading: false });
         return;
@@ -100,9 +140,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       } else {
         set({ user: mapProfileToUser(profile, session.user), isAuthenticated: true, isLoading: false });
       }
+      const cu = get().user;
+      if (cu && cu.role === UserRole.SALES_REP && !cu.agencyId) {
+        purgeStoredSession();
+        void supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        set({ user: null, isAuthenticated: false, isLoading: false, error: NO_AGENCY_MSG });
+      }
     } catch (err) {
       set({ profileDebug: `CATCH: ${(err as Error)?.message}` });
       set({ user: null, isAuthenticated: false, isLoading: false });
+      // Office users (not reps) must log in again after the browser was closed
+      const u = get().user;
+      if (!wasAuthenticated && u && isAutoLogoutRole(u.role) && wasBrowserClosed()) {
+        try { sessionStorage.setItem('logout_reason', 'closed'); } catch { /* ignore */ }
+        await get().logout();
+      }
+    } finally {
+      clearTimeout(watchdog);
+      if (get().isAuthenticated) { try { sessionStorage.removeItem('sb_hard_reset'); } catch { /* ignore */ } }
     }
   },
 
@@ -174,6 +229,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
       } else {
         set({ user: mapProfileToUser(profile, data.user), isAuthenticated: true, isLoading: false, error: null });
+      }
+      // a sales rep must belong to an agency (company-warehouse reps belong to the warehouse agency)
+      const u = get().user;
+      if (u && u.role === UserRole.SALES_REP && !u.agencyId) {
+        purgeStoredSession();
+        void supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        set({ user: null, isAuthenticated: false, isLoading: false, error: NO_AGENCY_MSG });
       }
     } catch (err: unknown) {
       const msg = (err as Error)?.message ?? 'An unexpected error occurred';
