@@ -6,16 +6,25 @@ import Button from '../../components/ui/Button';
 import SelfieCapture from '../../components/SelfieCapture';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
+import { useLookups } from '../../lib/lookups';
 import { useI18n } from '../../lib/i18n';
 import { UserRole } from '../../types/user';
 
 const MAX_PHOTOS = 4;
 const emptyForm = {
   name: '', owner_name: '', purchasing_person: '', purchasing_person_phone: '', phone: '',
-  address: '', address_line2: '', area: '', br_number: '', nic_number: '', town: '', shop_class: 'Retail', channel: '',
-  shop_type: 'Retail', agency_id: '', credit_limit: 0, credit_days: 0,
+  address: '', address_line2: '', area: '', br_number: '', nic_number: '', town: '', shop_class: '', channel: '', route_id: '',
+  shop_type: '', agency_id: '', credit_limit: 0, credit_days: 0,
 };
 type Gps = { lat: number; lng: number } | null;
+const SHOP_TYPES: { group: string; channel: string; items: string[] }[] = [
+  { group: 'Grocery', channel: 'General Trade', items: ['Small Grocery', 'Medium Grocery'] },
+  { group: 'Supermarket (SMMT)', channel: 'Modern Trade', items: ['Small SMMT', 'Large SMMT'] },
+  { group: 'Wholesale', channel: 'General Trade', items: ['Wholesale'] },
+  { group: 'Horeca', channel: 'Horeca', items: ['Small Eatery', 'Medium Eatery', 'Restaurant', 'Hotel', 'Banquet Hall', 'Bakery', 'Pastry Shop'] },
+];
+const channelOf = (type: string) => SHOP_TYPES.find(g => g.items.includes(type))?.channel || '';
+const DAY_NAMES = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const inputCls = 'w-full h-11 px-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500';
 const labelCls = 'block text-sm font-medium text-slate-800 mb-1';
 
@@ -87,6 +96,11 @@ const ShopsDashboard: React.FC = () => {
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
   const [lands, setLands] = useState<string[]>(['']);
+  const [mobiles, setMobiles] = useState<string[]>(['']);
+  const towns = useLookups('TOWN');
+  const [allRoutes, setAllRoutes] = useState<any[]>([]);
+  const [myRoutes, setMyRoutes] = useState<any[]>([]);
+  const [myAgency, setMyAgency] = useState<{ name?: string; area?: string } | null>(null);
   const [gps, setGps] = useState<Gps>(null);
   const [gpsBusy, setGpsBusy] = useState(false);
   const [gpsErr, setGpsErr] = useState<string | null>(null);
@@ -103,7 +117,37 @@ const ShopsDashboard: React.FC = () => {
   useEffect(() => () => newUrls.forEach(u => URL.revokeObjectURL(u)), [newUrls]);
 
   useEffect(() => { fetchShops(); fetchAgencies(); }, []);
-  useEffect(() => { if (params.get('new') === '1' && agencies.length && !open && !editId) openNew(); /* eslint-disable-next-line */ }, [agencies.length]);
+  useEffect(() => {
+    if (!user) return;
+    if (isRep) {
+      supabase.rpc('my_agency_info').then(({ data }) => setMyAgency((data as any) || null));
+      supabase.rpc('my_routes_today').then(({ data }) => {
+        const seen = new Set<string>();
+        setMyRoutes(((data as any[]) || []).filter(r => { if (seen.has(r.id)) return false; seen.add(r.id); return true; }));
+      });
+    } else {
+      supabase.from('routes').select('id, name, agency_id').order('name').then(({ data }) => setAllRoutes((data as any[]) || []));
+    }
+    // eslint-disable-next-line
+  }, [user?.id]);
+  const routeOptions: any[] = isRep ? myRoutes : allRoutes.filter(r => !form.agency_id || !r.agency_id || r.agency_id === form.agency_id);
+  const areaLocked = isRep && !editId && !!myAgency?.area;
+  // new shop by a rep: fill the sales area from the agency, and pre-select today's route
+  useEffect(() => {
+    if (!open || editId || !isRep) return;
+    setForm(f => {
+      let n = f;
+      if (!n.area && myAgency?.area) n = { ...n, area: myAgency.area };
+      if (!n.route_id && myRoutes.length) {
+        const today = myRoutes.find(r => String(r.day_of_week || '').toUpperCase() === DAY_NAMES[new Date().getDay()]) || (myRoutes.length === 1 ? myRoutes[0] : null);
+        if (today) n = { ...n, route_id: today.id };
+      }
+      if (!n.area && n.route_id) { const r = myRoutes.find(x => x.id === n.route_id); if (r?.name) n = { ...n, area: r.name }; }
+      return n === f ? f : n;
+    });
+    // eslint-disable-next-line
+  }, [open, editId, isRep, myAgency, myRoutes]);
+  useEffect(() => { if (params.get('new') === '1' && (isRep ? !!user : agencies.length > 0) && !open && !editId) openNew(); /* eslint-disable-next-line */ }, [agencies.length, user?.id]);
 
   const sign = async (paths: string[]) => {
     if (!paths.length) return {} as Record<string, string>;
@@ -145,8 +189,8 @@ const ShopsDashboard: React.FC = () => {
 
   const openNew = () => {
     setEditId(null); setMsg(null);
-    setForm({ ...emptyForm, agency_id: agencies.length === 1 ? agencies[0].id : '' });
-    setLands(['']); setGps(null); setOldPaths([]); setOldUrls({}); setPhotos([]); resetPhotoUi();
+    setForm({ ...emptyForm, agency_id: user?.agencyId || (agencies.length === 1 ? agencies[0].id : '') });
+    setLands(['']); setMobiles(['']); setGps(null); setOldPaths([]); setOldUrls({}); setPhotos([]); resetPhotoUi();
     setDocFiles([]); setOldDocs([]); setOldDocUrls({});
     setOpen(true);
     getGps();                       // GPS is tagged automatically as soon as the form opens
@@ -158,10 +202,11 @@ const ShopsDashboard: React.FC = () => {
       name: s.name || '', owner_name: s.owner_name || '', purchasing_person: s.purchasing_person || '',
       purchasing_person_phone: s.purchasing_person_phone || '', phone: s.phone || '',
       address: s.address || '', address_line2: s.address_line2 || '', area: s.area || '', br_number: s.br_number || '',
-      nic_number: s.nic_number || '', town: s.town || '', shop_class: s.shop_class || 'Retail', channel: s.channel || '', credit_days: Number(s.credit_days || 0),
-      shop_type: s.shop_type || 'Retail', agency_id: s.agency_id || '', credit_limit: Number(s.credit_limit || 0),
+      nic_number: s.nic_number || '', town: s.town || '', shop_class: s.shop_type || s.shop_class || '', channel: s.channel || '', route_id: s.route_id || '', credit_days: Number(s.credit_days || 0),
+      shop_type: s.shop_type || '', agency_id: s.agency_id || '', credit_limit: Number(s.credit_limit || 0),
     });
     setLands(s.land_numbers?.length ? s.land_numbers : ['']);
+    setMobiles(s.mobile_numbers?.length ? s.mobile_numbers : (s.phone ? [s.phone] : ['']));
     setGps(s.lat != null && s.lng != null ? { lat: Number(s.lat), lng: Number(s.lng) } : null);
     setGpsErr(null); setPhotos([]); resetPhotoUi();
     const paths: string[] = s.photo_paths || [];
@@ -180,8 +225,10 @@ const ShopsDashboard: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
-    if (!form.agency_id) return setMsg({ type: 'err', text: 'Please select an agency' });
+    if (isRep && !editId && !user?.agencyId) return setMsg({ type: 'err', text: 'Your account is not linked to an agency yet. Please contact your admin.' });
+    if (!form.agency_id && !(isRep && !editId)) return setMsg({ type: 'err', text: 'Please select an agency' });
     if (!form.name.trim()) return setMsg({ type: 'err', text: 'Shop name is required' });
+    if (!editId && !form.shop_type) return setMsg({ type: 'err', text: 'Please select the shop type' });
     if (!form.address.trim()) return setMsg({ type: 'err', text: 'Address line 1 is required' });
     if (!editId && !gps) return setMsg({ type: 'err', text: 'GPS location is required. Tap "Refresh GPS".' });
     if (!editId && totalPhotos === 0) return setMsg({ type: 'err', text: 'Take at least one photo of the shop' });
@@ -203,9 +250,15 @@ const ShopsDashboard: React.FC = () => {
       }
       const payload: any = {
         ...form,
+        ...(isRep && !editId ? { agency_id: user?.agencyId } : {}),
         document_paths: [...oldDocs, ...docUploaded],
         name: form.name.trim(),
         land_numbers: lands.map(l => l.trim()).filter(Boolean),
+        mobile_numbers: mobiles.map(m => m.trim()).filter(Boolean),
+        phone: mobiles.map(m => m.trim()).filter(Boolean)[0] || '',
+        shop_class: form.shop_type || '',
+        channel: form.channel || channelOf(form.shop_type) || '',
+        route_id: form.route_id || null,
         photo_paths: [...oldPaths, ...uploaded],
         lat: gps?.lat ?? null, lng: gps?.lng ?? null,
       };
@@ -316,7 +369,16 @@ const ShopsDashboard: React.FC = () => {
               <h2 className="font-bold text-lg">{editId ? 'Edit Shop' : 'New Shop'}</h2>
               <button onClick={() => setOpen(false)} aria-label="Close"><X className="h-5 w-5" /></button>
             </div>
-            <form onSubmit={handleSubmit} className="p-4 md:p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 md:p-6 pb-28 space-y-4">
+              {isRep ? (
+                user?.agencyId ? (
+                  myAgency?.name
+                    ? <div className="text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">Agency: <span className="font-semibold text-slate-900">{myAgency.name}</span></div>
+                    : null
+                ) : (
+                  <div className="text-sm bg-red-50 text-red-700 border border-red-200 rounded-lg px-3 py-2">Your account is not linked to an agency yet. Please contact your admin.</div>
+                )
+              ) : (
               <div>
                 <label className={labelCls}>Agency *</label>
                 <select required className={inputCls} value={form.agency_id} onChange={e => set('agency_id', e.target.value)}>
@@ -324,6 +386,7 @@ const ShopsDashboard: React.FC = () => {
                   {agencies.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
               </div>
+              )}
               <div>
                 <label className={labelCls}>Shop Name *</label>
                 <input required className={inputCls} value={form.name} onChange={e => set('name', e.target.value)} />
@@ -345,8 +408,19 @@ const ShopsDashboard: React.FC = () => {
               </div>
 
               <div>
-                <label className={labelCls}>Mobile</label>
-                <input type="tel" inputMode="tel" className={inputCls} value={form.phone} onChange={e => set('phone', e.target.value)} />
+                <label className={labelCls}>Mobile Numbers</label>
+                <div className="space-y-2">
+                  {mobiles.map((m, i) => (
+                    <div key={i} className="flex gap-2">
+                      <input type="tel" inputMode="tel" className={inputCls} value={m} placeholder="e.g. 0771234567"
+                        onChange={e => setMobiles(arr => arr.map((x, k) => (k === i ? e.target.value : x)))} />
+                      {mobiles.length > 1 && (
+                        <button type="button" onClick={() => setMobiles(arr => arr.filter((_, k) => k !== i))} className="h-11 w-11 shrink-0 rounded-lg border border-slate-300 text-slate-500 flex items-center justify-center" aria-label="Remove"><Trash2 size={16} /></button>
+                      )}
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => setMobiles(arr => [...arr, ''])} className="text-sm font-semibold text-sky-700 flex items-center gap-1"><Plus size={14} /> Add another mobile number</button>
+                </div>
               </div>
               <div>
                 <label className={labelCls}>Land Phone Numbers</label>
@@ -374,22 +448,50 @@ const ShopsDashboard: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className={labelCls}>Area</label>
-                  <input className={inputCls} value={form.area} onChange={e => set('area', e.target.value)} />
+                  <label className={labelCls}>Area{areaLocked ? ' (your sales area)' : ''}</label>
+                  <input className={inputCls + (areaLocked ? ' bg-slate-100 text-slate-600' : '')} readOnly={areaLocked} value={form.area} onChange={e => set('area', e.target.value)} />
                 </div>
                 <div>
                   <label className={labelCls}>BR Number</label>
                   <input className={inputCls} value={form.br_number} onChange={e => set('br_number', e.target.value)} />
                 </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div><label className={labelCls}>NIC Number</label><input className={inputCls} value={form.nic_number} onChange={e => set('nic_number', e.target.value)} /></div>
-                <div><label className={labelCls}>Town</label><input className={inputCls} value={form.town} onChange={e => set('town', e.target.value)} /></div>
+              <div>
+                <label className={labelCls}>Route</label>
+                <select className={inputCls} value={form.route_id} onChange={e => {
+                  const id = e.target.value; set('route_id', id);
+                  const r = routeOptions.find(x => x.id === id);
+                  if (r?.name && !form.area) set('area', r.name);
+                }}>
+                  <option value="">-- Select Route --</option>
+                  {form.route_id && !routeOptions.some(r => r.id === form.route_id) && <option value={form.route_id}>(current route)</option>}
+                  {routeOptions.map(r => <option key={r.id} value={r.id}>{r.name || r.route_name || r.id}{r.day_of_week ? ` — ${r.day_of_week}` : ''}</option>)}
+                </select>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div><label className={labelCls}>Class</label>
-                  <select className={inputCls} value={form.shop_class} onChange={e => set('shop_class', e.target.value)}>
-                    <option>Retail</option><option>Horeca</option><option>Wholesale</option><option>Supermarket</option><option>Institution</option>
+                <div><label className={labelCls}>NIC Number</label><input className={inputCls} value={form.nic_number} onChange={e => set('nic_number', e.target.value)} /></div>
+                <div><label className={labelCls}>Town</label>
+                  {towns.length > 0 ? (
+                    <select className={inputCls} value={form.town} onChange={e => set('town', e.target.value)}>
+                      <option value="">-- Select Town --</option>
+                      {(form.town && !towns.includes(form.town) ? [form.town, ...towns] : towns).map(tn => <option key={tn} value={tn}>{tn}</option>)}
+                    </select>
+                  ) : (
+                    <input className={inputCls} value={form.town} onChange={e => set('town', e.target.value)} />
+                  )}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label className={labelCls}>Shop Type *</label>
+                  <select className={inputCls} value={form.shop_type} onChange={e => {
+                    const v = e.target.value; set('shop_type', v); set('shop_class', v);
+                    const ch = channelOf(v); if (ch) set('channel', ch);
+                  }}>
+                    <option value="">-- Select Type --</option>
+                    {form.shop_type && !SHOP_TYPES.some(g => g.items.includes(form.shop_type)) && <option value={form.shop_type}>{form.shop_type}</option>}
+                    {SHOP_TYPES.map(g => (
+                      <optgroup key={g.group} label={g.group}>{g.items.map(i => <option key={i} value={i}>{i}</option>)}</optgroup>
+                    ))}
                   </select></div>
                 <div><label className={labelCls}>Channel</label>
                   <select className={inputCls} value={form.channel} onChange={e => set('channel', e.target.value)}>
@@ -397,12 +499,6 @@ const ShopsDashboard: React.FC = () => {
                   </select></div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className={labelCls}>Shop Type</label>
-                  <select className={inputCls} value={form.shop_type} onChange={e => set('shop_type', e.target.value)}>
-                    <option>Retail</option><option>Wholesale</option><option>HORECA</option>
-                  </select>
-                </div>
                 <div>
                   <label className={labelCls}>Credit Limit</label>
                   <input type="number" min={0} className={inputCls} value={form.credit_limit} onChange={e => set('credit_limit', Number(e.target.value))} />
@@ -469,9 +565,9 @@ const ShopsDashboard: React.FC = () => {
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-1">
-                <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 text-gray-600">Cancel</button>
-                <button type="submit" disabled={saving} className="px-6 py-2 bg-blue-600 text-white rounded-lg font-bold disabled:opacity-60">{saving ? 'Saving…' : 'Save Shop'}</button>
+              <div className="flex flex-col-reverse gap-2 pt-1 pr-14">
+                <button type="button" onClick={() => setOpen(false)} className="h-11 px-4 text-gray-600 rounded-lg border border-slate-200">Cancel</button>
+                <button type="submit" disabled={saving || (isRep && !editId && !user?.agencyId)} className="h-12 px-6 bg-blue-600 text-white rounded-lg font-bold disabled:opacity-60">{saving ? 'Saving…' : 'Save Shop'}</button>
               </div>
             </form>
           </div>

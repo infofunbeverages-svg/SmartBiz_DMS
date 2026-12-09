@@ -35,7 +35,7 @@ export const si: Record<string, string> = {
   "Terms &amp; conditions": "නියම සහ කොන්දේසි",
   "Privacy Policy": "රහස්‍යතා ප්‍රතිපත්තිය",
   "All rights reserved Smartbiz DMS 2026": "සියලුම හිමිකම් ඇවිරිණි — Smartbiz DMS 2026",
-  "Build 19 · Nov 2026": "Build 19 · 2026 නොවැ",
+  "Build 21 · Dec 2026": "Build 21 · 2026 දෙසැ",
   "More": "තවත්",
   "Return request": "ආපසු භාර ඉල්ලීම",
   "Return Requests": "ආපසු භාර ඉල්ලීම්",

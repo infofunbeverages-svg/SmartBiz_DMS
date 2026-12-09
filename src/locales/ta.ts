@@ -35,7 +35,7 @@ export const ta: Record<string, string> = {
   "Terms &amp; conditions": "விதிமுறைகள் & நிபந்தனைகள்",
   "Privacy Policy": "தனியுரிமைக் கொள்கை",
   "All rights reserved Smartbiz DMS 2026": "அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை — Smartbiz DMS 2026",
-  "Build 19 · Nov 2026": "Build 19 · நவ 2026",
+  "Build 21 · Dec 2026": "Build 21 · டிச 2026",
   "More": "மேலும்",
   "Return request": "திருப்பி அனுப்பும் கோரிக்கை",
   "Return Requests": "திருப்பி அனுப்பும் கோரிக்கைகள்",
