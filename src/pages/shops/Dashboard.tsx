@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Store, Plus, X, MapPin, Camera, Trash2, LocateFixed, Pencil, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -81,7 +81,7 @@ const ShopsDashboard: React.FC = () => {
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const canActivate = user?.role === UserRole.SUPER_ADMIN || user?.role === UserRole.ADMIN;
+  const canActivate = user?.role === UserRole.ADMIN;
   const isRep = user?.role === UserRole.SALES_REP;
   const [view, setView] = useState<'ALL' | 'PENDING'>('ALL');
   const [docFiles, setDocFiles] = useState<File[]>([]);
@@ -148,6 +148,7 @@ const ShopsDashboard: React.FC = () => {
     // eslint-disable-next-line
   }, [open, editId, isRep, myAgency, myRoutes]);
   useEffect(() => { if (params.get('new') === '1' && (isRep ? !!user : agencies.length > 0) && !open && !editId) openNew(); /* eslint-disable-next-line */ }, [agencies.length, user?.id]);
+  useEffect(() => { const id = params.get('edit'); if (id && shops.length && !open && !editId) { const sh = shops.find(x => x.id === id); if (sh) openEdit(sh); } /* eslint-disable-next-line */ }, [shops.length]);
 
   const sign = async (paths: string[]) => {
     if (!paths.length) return {} as Record<string, string>;
@@ -299,6 +300,13 @@ const ShopsDashboard: React.FC = () => {
           <Button variant="primary" icon={<Plus />} onClick={openNew}>Add Shop</Button>
         </div>
       </div>
+
+      {canActivate && pendingCount > 0 && (
+        <Link to="/shop-approvals" className="flex items-center justify-between gap-3 rounded-xl px-4 py-3 border bg-amber-50 border-amber-200 text-amber-800 font-semibold">
+          <span>{pendingCount} new shop{pendingCount === 1 ? '' : 's'} registered by reps {pendingCount === 1 ? 'is' : 'are'} waiting for your approval</span>
+          <span className="shrink-0 underline">Review →</span>
+        </Link>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card><CardContent className="p-6">

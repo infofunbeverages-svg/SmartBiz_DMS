@@ -17,6 +17,7 @@ import Button from '../ui/Button';
 import LanguageSwitcher from '../LanguageSwitcher';
 import { useI18n } from '../../lib/i18n';
 import { useSwitchState, switchCompany } from '../../lib/superAdmin';
+import { usePendingApprovals } from '../../lib/approvals';
 
 
 interface NavItemProps {
@@ -58,6 +59,8 @@ const MainLayout: React.FC = () => {
   const navigate  = useNavigate();
     const { user, logout, hasPermission, profileDebug } = useAuthStore();
   const sw = useSwitchState();
+  const approvals = usePendingApprovals();
+  const badgeFor = (to: string) => to === '/shop-approvals' ? approvals.shops : to === '/special-orders' ? approvals.special : to === '/return-requests' ? approvals.returns : to === '/sfa/route-request' ? approvals.routes : 0;
 
   const navGroups: NavGroup[] = [
     {
@@ -125,6 +128,7 @@ const MainLayout: React.FC = () => {
     {
       label: 'Administration',
       items: [
+        { to: '/shop-approvals', icon: <Store size={20} />, label: 'Shop Approvals', roles: [UserRole.ADMIN] },
         { to: '/hr',       icon: <Users size={20} />,    label: 'Human Resources',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/return-requests', icon: <Undo2 size={20} />, label: 'Return Requests',
@@ -229,7 +233,7 @@ const MainLayout: React.FC = () => {
                     <ul className="space-y-1">
                       {filtered.map((item, ii) => (
                         <NavItem key={ii} to={item.to} icon={item.icon} label={t(item.label)}
-                          active={location.pathname.startsWith(item.to)} onClick={() => setSidebarOpen(false)} />
+                          active={location.pathname.startsWith(item.to)} onClick={() => setSidebarOpen(false)} badge={badgeFor(item.to)} />
                       ))}
                     </ul>
                   </div>
@@ -265,7 +269,7 @@ const MainLayout: React.FC = () => {
               <div className="flex items-center space-x-3">
                 <LanguageSwitcher />
                 <ThemeToggle />
-                <NotificationBell />
+                <NotificationBell approvals={approvals} />
                 <div className="flex items-center">
                   <ProfileAvatar />
                   <div className="ml-2 hidden sm:block">
@@ -302,7 +306,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 25 · Dec 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 26 · Dec 2026')}</span></p>
           </div>
         </footer>
       </div>

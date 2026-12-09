@@ -4,11 +4,12 @@ import { Bell } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
+import type { Approvals } from '../lib/approvals';
 
 interface Item { id: string; reason: string | null; note: string | null; remind_at: string; shops?: { name: string } | null }
 
 /** Header bell: shows how many shop reminders are due and previews the first few. */
-const NotificationBell: React.FC = () => {
+const NotificationBell: React.FC<{ approvals?: Approvals }> = ({ approvals }) => {
   const { t } = useI18n();
   const { user } = useAuthStore();
   const loc = useLocation();
@@ -16,6 +17,14 @@ const NotificationBell: React.FC = () => {
   const [items, setItems] = useState<Item[]>([]);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const ap = approvals || { shops: 0, special: 0, returns: 0, routes: 0, total: 0 };
+  const badge = count + ap.total;
+  const approvalRows: [number, string, string][] = ([
+    [ap.shops, t('shops waiting for approval'), '/shop-approvals'],
+    [ap.special, t('special orders waiting for approval'), '/special-orders'],
+    [ap.returns, t('return requests waiting'), '/return-requests'],
+    [ap.routes, t('route requests waiting'), '/sfa/route-request'],
+  ] as [number, string, string][]).filter(r => r[0] > 0);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -47,16 +56,26 @@ const NotificationBell: React.FC = () => {
       <button onClick={() => { setOpen(o => !o); if (!open) load(); }} aria-label={t('Reminders')}
         className="relative p-1.5 rounded-full text-gray-500 hover:text-gray-700 focus:outline-none">
         <Bell size={22} />
-        {count > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">{count > 9 ? '9+' : count}</span>
+        {badge > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">{badge > 9 ? '9+' : badge}</span>
         )}
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-2 w-72 max-w-[85vw] bg-white rounded-2xl shadow-xl border border-slate-200 z-50 overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-100 font-semibold text-slate-900 text-sm">{t('Reminders')}</div>
-          {items.length === 0 ? (
-            <div className="px-4 py-6 text-center text-sm text-slate-500">{t('No reminders due')}</div>
-          ) : (
+          <div className="px-4 py-3 border-b border-slate-100 font-semibold text-slate-900 text-sm">{t('Notifications')}</div>
+          {approvalRows.length > 0 && (
+            <ul className="divide-y divide-slate-100 border-b border-slate-100">
+              {approvalRows.map(([n, label, to]) => (
+                <li key={to}><Link to={to} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span className="min-w-[26px] h-[26px] px-1.5 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center">{n}</span>
+                  <span className="text-sm font-semibold text-slate-900">{label}</span>
+                </Link></li>
+              ))}
+            </ul>
+          )}
+          {items.length === 0 && approvalRows.length === 0 ? (
+            <div className="px-4 py-6 text-center text-sm text-slate-500">{t('Nothing waiting for you')}</div>
+          ) : items.length === 0 ? null : (
             <ul className="divide-y divide-slate-100 max-h-72 overflow-auto">
               {items.map(r => (
                 <li key={r.id}>
@@ -69,9 +88,11 @@ const NotificationBell: React.FC = () => {
               ))}
             </ul>
           )}
-          <Link to="/sfa/reminders" className="block text-center py-3 text-sm font-semibold text-indigo-600 border-t border-slate-100 hover:bg-slate-50">
-            {count > items.length ? t('Open all {n} reminders', { n: count }) : t('Open reminders')}
-          </Link>
+          {items.length > 0 && (
+            <Link to="/sfa/reminders" className="block text-center py-3 text-sm font-semibold text-indigo-600 border-t border-slate-100 hover:bg-slate-50">
+              {count > items.length ? t('Open all {n} reminders', { n: count }) : t('Open reminders')}
+            </Link>
+          )}
         </div>
       )}
     </div>

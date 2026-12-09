@@ -304,6 +304,8 @@ const SfaHome: React.FC<{ page?: 'HOME' | 'SHOPS' }> = ({ page = 'HOME' }) => {
                       <div className="flex-1 min-w-0">
                         <div className="font-semibold text-slate-900 truncate">{s.name}</div>
                         {s.customer_code && <div className="text-[11px] text-slate-400 truncate">{t('Customer Code')} : {s.customer_code}</div>}
+                        {s.activation_status === 'PENDING' && <div className="text-[11px] font-semibold text-amber-600">{t('Waiting for admin approval · orders only, no billing yet')}</div>}
+                        {s.activation_status === 'REJECTED' && <div className="text-[11px] font-semibold text-red-600">{t('Rejected by admin')}</div>}
                         <div className="text-xs text-slate-500 truncate">{[s.address, s.area].filter(Boolean).join(' · ')}</div>
                         {pos && s.lat != null && s.lng != null && <div className="text-[11px] text-slate-400">{km(pos.lat, pos.lng, Number(s.lat), Number(s.lng)).toFixed(1)} Km</div>}
                       </div>

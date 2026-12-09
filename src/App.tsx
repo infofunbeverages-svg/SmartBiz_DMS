@@ -21,6 +21,7 @@ import BillTemplates from './pages/admin/BillTemplates';
 import SubscriptionManagement from './pages/admin/SubscriptionManagement';
 import AgencyManagement from './pages/admin/AgencyManagement';
 import AgencyControl from './pages/admin/AgencyControl';
+import ShopApprovals from './pages/shops/ShopApprovals';
 import CompanyAdmins from './pages/admin/CompanyAdmins';
 import InventoryMaster from './pages/admin/InventoryMaster';
 import PrivacyPolicy from './pages/legal/PrivacyPolicy';
@@ -147,6 +148,7 @@ function App() {
           <Route path="expense"     element={<ExpenseDashboard />} />
           <Route path="users/*"     element={<NotSuperAdmin><UsersDashboard /></NotSuperAdmin>} />
           <Route path="agencies"    element={<NotSuperAdmin><AgencyManagement /></NotSuperAdmin>} />
+          <Route path="shop-approvals" element={<NotSuperAdmin><ShopApprovals /></NotSuperAdmin>} />
           <Route path="finance/*"   element={<FinanceDashboard />} />
           <Route path="accounts/*"  element={<AccountsDashboard />} />
 
