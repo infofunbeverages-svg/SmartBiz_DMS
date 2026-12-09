@@ -1,4 +1,5 @@
 import NotificationBell from '../NotificationBell';
+import ThemeToggle from '../ThemeToggle';
 import ProfileAvatar from '../ProfileAvatar';
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
@@ -251,6 +252,7 @@ const MainLayout: React.FC = () => {
 
               <div className="flex items-center space-x-3">
                 <LanguageSwitcher />
+                <ThemeToggle />
                 <NotificationBell />
                 <div className="flex items-center">
                   <ProfileAvatar />
@@ -282,7 +284,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 23 · Dec 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 24 · Dec 2026')}</span></p>
           </div>
         </footer>
       </div>

@@ -18,7 +18,7 @@ const SfaTabs: React.FC<{ page: 'HOME' | 'SHOPS' }> = ({ page }) => {
     ['SHOPS', '/sfa/shops', t('Shops'), <Store size={16} />],
   ];
   return (
-    <div className="flex bg-slate-200/70 rounded-2xl p-1 gap-1">
+    <div className="flex bg-slate-200 rounded-2xl p-1 gap-1">
       {tabs.map(([k, to, label, icon]) => (
         <Link key={k} to={to} replace className={`flex-1 h-10 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition ${page === k ? 'bg-white text-indigo-700 shadow' : 'text-slate-500'}`}>{icon}{label}</Link>
       ))}

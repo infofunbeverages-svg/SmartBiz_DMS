@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { supabaseConfigError } from './lib/supabase';
 import './index.css';
+import './theme-dark.css';
+import { initTheme } from './lib/theme';
 import { enableDraggableReportButton } from './lib/draggableReportButton';
 
 const box: React.CSSProperties = {
@@ -19,6 +21,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   }
 }
 
+initTheme();
 enableDraggableReportButton();
 
 createRoot(document.getElementById('root')!).render(

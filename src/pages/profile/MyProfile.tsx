@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
 import { getRoleLabel } from '../../lib/permissions';
+import { useTheme, type ThemePref } from '../../lib/theme';
 
 const inputCls = 'w-full h-11 px-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white';
 const labelCls = 'block text-sm font-medium text-slate-800 mb-1';
@@ -32,6 +33,7 @@ const MyProfile: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const currentUrl = useMyPhoto();
+  const { pref, setPref } = useTheme();
   const [f, setF] = useState({ phone: '', address: '', nic: '', dob: '', emName: '', emPhone: '' });
   const [oldPath, setOldPath] = useState<string | null>(null);
   const [agency, setAgency] = useState('');
@@ -123,6 +125,16 @@ const MyProfile: React.FC = () => {
             )}
           </div>
         )}
+      </div>
+
+      <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-5 space-y-3">
+        <h2 className="font-bold text-slate-900">{t('Appearance')}</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {([['light', t('Light')], ['dark', t('Dark')], ['system', t('Auto')]] as [ThemePref, string][]).map(([v, l]) => (
+            <button key={v} type="button" onClick={() => setPref(v)} className={`h-11 rounded-xl text-sm font-semibold border ${pref === v ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-300 text-slate-700'}`}>{l}</button>
+          ))}
+        </div>
+        <p className="text-xs text-slate-400">{t('Auto follows your phone setting.')}</p>
       </div>
 
       <form onSubmit={save} className="rounded-3xl bg-white border border-slate-200 shadow-sm p-5 space-y-4">
