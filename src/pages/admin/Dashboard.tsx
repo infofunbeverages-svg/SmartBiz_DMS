@@ -89,6 +89,7 @@ const AdminDashboard: React.FC = () => {
   const links: [string, string, string, React.ReactNode][] = [
     ['/admin/companies', 'Companies', 'Create companies, VAT', <Building key="a" size={22} />],
     ['/admin/admins', 'Company admins', 'Add / delete admins', <UserCog key="b" size={22} />],
+    ['/admin/users', 'User management', 'All users, all companies', <Users key="u" size={22} />],
     ['/admin/subscriptions', 'Subscriptions', 'Plans, payments, block', <CreditCard key="c" size={22} />],
     ['/admin/agencies', 'Agencies', 'Block / unblock', <Store key="d" size={22} />],
     ['/admin/bill-templates', 'Bill templates', 'Invoice layouts', <FileText key="e" size={22} />],

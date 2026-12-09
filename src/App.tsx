@@ -20,6 +20,7 @@ import CompanyManagement from './pages/admin/CompanyManagement';
 import BillTemplates from './pages/admin/BillTemplates';
 import SubscriptionManagement from './pages/admin/SubscriptionManagement';
 import AgencyManagement from './pages/admin/AgencyManagement';
+import UserManagement from './pages/admin/UserManagement';
 import AgencyControl from './pages/admin/AgencyControl';
 import ShopApprovals from './pages/shops/ShopApprovals';
 import CompanyAdmins from './pages/admin/CompanyAdmins';
@@ -211,6 +212,7 @@ function App() {
             <Route index             element={<AdminDashboard />} />
             <Route path="agencies"   element={<AgencyControl />} />
             <Route path="admins"     element={<CompanyAdmins />} />
+            <Route path="users"      element={<UserManagement />} />
             <Route path="companies"  element={<CompanyManagement />} />
             <Route path="bill-templates" element={<BillTemplates />} />
             <Route path="subscriptions" element={<SubscriptionManagement />} />
