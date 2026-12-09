@@ -20,7 +20,8 @@ import CompanyManagement from './pages/admin/CompanyManagement';
 import BillTemplates from './pages/admin/BillTemplates';
 import SubscriptionManagement from './pages/admin/SubscriptionManagement';
 import AgencyManagement from './pages/admin/AgencyManagement';
-import UserManagement from './pages/admin/UserManagement';
+import AgencyControl from './pages/admin/AgencyControl';
+import CompanyAdmins from './pages/admin/CompanyAdmins';
 import InventoryMaster from './pages/admin/InventoryMaster';
 import PrivacyPolicy from './pages/legal/PrivacyPolicy';
 import Terms from './pages/legal/Terms';
@@ -105,6 +106,13 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   return <><AutoLogout /><ReminderWatcher />{children}</>;
 };
 
+// Admin-level work (reps, routes, agencies) belongs to each company's Admin, not the Super Admin
+const NotSuperAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuthStore();
+  if (user?.role === UserRole.SUPER_ADMIN) return <Navigate to="/admin" replace />;
+  return <>{children}</>;
+};
+
 const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // ProtectedRoute already verified the session; calling checkSession here caused an endless "Loading..." loop.
   const { user } = useAuthStore();
@@ -133,11 +141,12 @@ function App() {
           <Route path="orders/*"    element={<OrdersDashboard />} />
           <Route path="agencies/*"  element={<Navigate to="/admin/agencies" replace />} />
           <Route path="shops/*"     element={<ShopsDashboard />} />
-          <Route path="routes/*"    element={<RoutesDashboard />} />
+          <Route path="routes/*"    element={<NotSuperAdmin><RoutesDashboard /></NotSuperAdmin>} />
           <Route path="transport"   element={<TransportDashboard />} />
           <Route path="hr/*"        element={<HRDashboard />} />
           <Route path="expense"     element={<ExpenseDashboard />} />
-          <Route path="users/*"     element={<UsersDashboard />} />
+          <Route path="users/*"     element={<NotSuperAdmin><UsersDashboard /></NotSuperAdmin>} />
+          <Route path="agencies"    element={<NotSuperAdmin><AgencyManagement /></NotSuperAdmin>} />
           <Route path="finance/*"   element={<FinanceDashboard />} />
           <Route path="accounts/*"  element={<AccountsDashboard />} />
 
@@ -162,7 +171,7 @@ function App() {
           <Route path="deliveries"    element={<Deliveries />} />
           <Route path="sfa/orders"    element={<MyOrders />} />
           <Route path="agency-stock"  element={<AgencyStock />} />
-          <Route path="route-plans"   element={<RoutePlans />} />
+          <Route path="route-plans"   element={<NotSuperAdmin><RoutePlans /></NotSuperAdmin>} />
           <Route path="visits"        element={<ShopVisits />} />
           <Route path="sfa"           element={<SfaHome page="HOME" />} />
           <Route path="sfa/shops"      element={<SfaHome page="SHOPS" />} />
@@ -182,7 +191,7 @@ function App() {
           <Route path="sfa/customers" element={<RepCustomers />} />
           <Route path="sfa/notifications" element={<NotificationSettings />} />
           <Route path="sfa/guide" element={<UserGuide />} />
-          <Route path="sfa/route-request" element={<RouteRequest />} />
+          <Route path="sfa/route-request" element={<NotSuperAdmin><RouteRequest /></NotSuperAdmin>} />
           <Route path="sfa/summary"   element={<RepSummary />} />
           <Route path="survey-questions" element={<SurveyQuestions />} />
           <Route path="sfa/reminders" element={<Reminders />} />
@@ -198,11 +207,11 @@ function App() {
           {/* Admin — SUPER_ADMIN only */}
           <Route path="admin" element={<AdminRoute><Outlet /></AdminRoute>}>
             <Route index             element={<AdminDashboard />} />
-            <Route path="agencies"   element={<AgencyManagement />} />
+            <Route path="agencies"   element={<AgencyControl />} />
+            <Route path="admins"     element={<CompanyAdmins />} />
             <Route path="companies"  element={<CompanyManagement />} />
             <Route path="bill-templates" element={<BillTemplates />} />
             <Route path="subscriptions" element={<SubscriptionManagement />} />
-            <Route path="users"      element={<UserManagement />} />
             <Route path="master-inventory" element={<InventoryMaster />} />
           </Route>
         </Route>

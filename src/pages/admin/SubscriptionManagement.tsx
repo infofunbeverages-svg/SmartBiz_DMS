@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CreditCard, X, AlertCircle, CheckCircle2, PauseCircle, PlayCircle } from 'lucide-react';
+import { CreditCard, X, AlertCircle, CheckCircle2, PauseCircle, PlayCircle, Plus, Pencil, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 interface Row {
   company_id: string; name: string; plan: string; price_per_month: number; status: 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
   period_end: string; grace_days: number; notes: string | null;
 }
+interface Plan { id: string; name: string; price_per_month: number; description: string | null; is_active: boolean }
 interface Pay { id: string; amount: number; months: number; paid_on: string; period_from: string; period_to: string; method: string | null; reference: string | null }
 
 const inputCls = 'w-full h-11 px-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white';
@@ -31,10 +32,13 @@ const SubscriptionManagement: React.FC = () => {
   const [pay, setPay] = useState({ amount: '', months: '1', method: 'Bank transfer', reference: '', note: '' });
   const [edit, setEdit] = useState({ plan: 'Standard', price: '0', grace: '7', period_end: '', notes: '' });
   const [busy, setBusy] = useState(false);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [planForm, setPlanForm] = useState<{ id?: string; name: string; price: string; description: string; is_active: boolean } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [c, s] = await Promise.all([supabase.from('companies').select('id, name').order('name'), supabase.from('subscriptions').select('*')]);
+    const [c, s, pl] = await Promise.all([supabase.from('companies').select('id, name').order('name'), supabase.from('subscriptions').select('*'), supabase.from('subscription_plans').select('*').order('price_per_month')]);
+    setPlans(((pl.data as Plan[]) || []));
     if (s.error) setMsg({ type: 'err', text: s.error.message + ' (did you run step22_activation_subscription.sql?)' });
     const map = Object.fromEntries(((s.data as any[]) || []).map(x => [x.company_id, x]));
     setRows(((c.data as any[]) || []).map(co => {
@@ -76,6 +80,24 @@ const SubscriptionManagement: React.FC = () => {
     setEditFor(null); setMsg({ type: 'ok', text: 'Saved.' }); load();
   };
 
+  const savePlan = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!planForm) return;
+    const name = planForm.name.trim();
+    if (!name) return setMsg({ type: 'err', text: 'Enter the plan name' });
+    setBusy(true);
+    const row = { name, price_per_month: Number(planForm.price) || 0, description: planForm.description.trim() || null, is_active: planForm.is_active };
+    const { error } = planForm.id ? await supabase.from('subscription_plans').update(row).eq('id', planForm.id) : await supabase.from('subscription_plans').insert(row);
+    setBusy(false);
+    if (error) return setMsg({ type: 'err', text: error.message + ' (did you run step30_super_admin_panel.sql?)' });
+    setPlanForm(null); setMsg({ type: 'ok', text: 'Plan saved. Companies already on this plan keep the price they have until you edit them.' }); load();
+  };
+  const deletePlan = async (pl: Plan) => {
+    if (!window.confirm(`Delete the plan "${pl.name}"? Companies already on it are not changed.`)) return;
+    const { error } = await supabase.from('subscription_plans').delete().eq('id', pl.id);
+    if (error) return setMsg({ type: 'err', text: error.message });
+    load();
+  };
+
   const setStatus = async (r: Row, status: 'ACTIVE' | 'SUSPENDED') => {
     if (status === 'SUSPENDED' && !window.confirm(`Suspend ${r.name}? All its users will be blocked immediately.`)) return;
     const { error } = await supabase.from('subscriptions').upsert({ company_id: r.company_id, plan: r.plan, price_per_month: r.price_per_month, grace_days: r.grace_days, period_end: r.period_end, status, updated_at: new Date().toISOString() });
@@ -98,6 +120,23 @@ const SubscriptionManagement: React.FC = () => {
           {msg.type === 'ok' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />} {msg.text}
         </div>
       )}
+
+      <div className="card p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-bold text-slate-900">Plans</h2>
+          <button onClick={() => setPlanForm({ name: '', price: '', description: '', is_active: true })} className="h-9 px-3 rounded-lg bg-indigo-600 text-white text-sm font-semibold flex items-center gap-1"><Plus size={15} /> Add plan</button>
+        </div>
+        {plans.length === 0 ? <p className="text-sm text-slate-500">No plans yet.</p> : plans.map(pl => (
+          <div key={pl.id} className="flex items-center gap-3 border-t border-slate-100 pt-2">
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold text-slate-900">{pl.name}{!pl.is_active && <span className="ml-2 text-[11px] text-slate-400">(inactive)</span>}</div>
+              <div className="text-xs text-slate-500">Rs. {money(pl.price_per_month)} / month{pl.description ? ` · ${pl.description}` : ''}</div>
+            </div>
+            <button onClick={() => setPlanForm({ id: pl.id, name: pl.name, price: String(pl.price_per_month), description: pl.description || '', is_active: pl.is_active })} aria-label="Edit plan" className="h-9 w-9 rounded-lg border border-slate-300 text-slate-600 flex items-center justify-center"><Pencil size={14} /></button>
+            <button onClick={() => deletePlan(pl)} aria-label="Delete plan" className="h-9 w-9 rounded-lg border border-red-200 text-red-600 flex items-center justify-center"><Trash2 size={14} /></button>
+          </div>
+        ))}
+      </div>
 
       {loading ? <p className="text-slate-500">Loading…</p> : rows.map(r => {
         const st = stateOf(r);
@@ -155,7 +194,11 @@ const SubscriptionManagement: React.FC = () => {
             <div className="flex justify-between items-center p-4 border-b"><h2 className="font-bold">Plan · {editFor.name}</h2><button onClick={() => setEditFor(null)}><X size={20} /></button></div>
             <form onSubmit={saveEdit} className="p-4 space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <div><label className={labelCls}>Plan name</label><input className={inputCls} value={edit.plan} onChange={e => setEdit({ ...edit, plan: e.target.value })} /></div>
+                <div><label className={labelCls}>Plan</label>
+                  <select className={inputCls} value={edit.plan} onChange={e => { const p = plans.find(x => x.name === e.target.value); setEdit({ ...edit, plan: e.target.value, price: p ? String(p.price_per_month) : edit.price }); }}>
+                    {!plans.some(p => p.name === edit.plan) && <option value={edit.plan}>{edit.plan}</option>}
+                    {plans.filter(p => p.is_active || p.name === edit.plan).map(p => <option key={p.id} value={p.name}>{p.name}</option>)}
+                  </select></div>
                 <div><label className={labelCls}>Price / month</label><input type="number" min="0" className={inputCls} value={edit.price} onChange={e => setEdit({ ...edit, price: e.target.value })} /></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -164,6 +207,21 @@ const SubscriptionManagement: React.FC = () => {
               </div>
               <div><label className={labelCls}>Notes</label><input className={inputCls} value={edit.notes} onChange={e => setEdit({ ...edit, notes: e.target.value })} /></div>
               <button disabled={busy} className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold disabled:opacity-60">{busy ? 'Saving…' : 'Save'}</button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {planForm && (
+        <div className="fixed inset-0 bg-black/40 flex items-end md:items-center justify-center md:p-4 z-50">
+          <div className="bg-white rounded-t-2xl md:rounded-xl w-full max-w-md">
+            <div className="flex justify-between items-center p-4 border-b"><h2 className="font-bold">{planForm.id ? 'Edit plan' : 'New plan'}</h2><button onClick={() => setPlanForm(null)}><X size={20} /></button></div>
+            <form onSubmit={savePlan} className="p-4 space-y-3">
+              <div><label className={labelCls}>Plan name *</label><input required className={inputCls} value={planForm.name} onChange={e => setPlanForm({ ...planForm, name: e.target.value })} /></div>
+              <div><label className={labelCls}>Price / month (Rs.)</label><input type="number" min="0" className={inputCls} value={planForm.price} onChange={e => setPlanForm({ ...planForm, price: e.target.value })} /></div>
+              <div><label className={labelCls}>Description</label><input className={inputCls} value={planForm.description} onChange={e => setPlanForm({ ...planForm, description: e.target.value })} /></div>
+              <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={planForm.is_active} onChange={e => setPlanForm({ ...planForm, is_active: e.target.checked })} /> Available for new subscriptions</label>
+              <button disabled={busy} className="w-full h-12 rounded-xl bg-indigo-600 text-white font-semibold disabled:opacity-60">{busy ? 'Saving…' : 'Save plan'}</button>
             </form>
           </div>
         </div>

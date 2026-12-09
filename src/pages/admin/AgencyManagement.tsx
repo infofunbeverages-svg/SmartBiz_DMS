@@ -27,7 +27,6 @@ const AgencyManagement = () => {
   const [ownerEmail, setOwnerEmail] = useState('');
   const [ownerPassword, setOwnerPassword] = useState('');
   const [saving, setSaving] = useState(false);
-  const [companies, setCompanies] = useState<any[]>([]);
 
   // team modal
   const [teamAgency, setTeamAgency] = useState<any | null>(null);
@@ -38,7 +37,6 @@ const AgencyManagement = () => {
 
   useEffect(() => {
     fetchAgencies();
-    supabase.from('companies').select('id, name').order('name').then(({ data }) => setCompanies(data || []));
   }, []);
 
   const fetchAgencies = async () => {
@@ -216,11 +214,7 @@ const AgencyManagement = () => {
               <button onClick={() => setIsModalOpen(false)}><X className="h-5 w-5" /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-4 space-y-3">
-              <div><label className="text-sm font-medium">Company *</label>
-                <select required className={input} value={formData.company_id} onChange={set('company_id')}>
-                  <option value="">Select company…</option>
-                  {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select></div>
+              
               <div><label className="text-sm font-medium">Agency Name *</label>
                 <input required className={input} value={formData.name} onChange={set('name')} /></div>
               <div><label className="text-sm font-medium">Owner Name</label>

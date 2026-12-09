@@ -7,7 +7,7 @@ import {
   Menu, X, LayoutDashboard, Package, ShoppingCart, Truck,
   Users, Receipt, Power, QrCode, MapPin, CalendarDays, FileText, Boxes, Undo2, MessageSquareWarning, BarChart3, LogOut, Store, Settings, CreditCard,
   Building, Map, ChevronDown, Bell, User,
-  Search, TrendingUp, Wallet, ClipboardList, Eye,
+  Search, TrendingUp, Wallet, ClipboardList, Eye, Shield, UserCog, ArrowLeftRight,
 } from 'lucide-react';
 import { useAuthStore } from '../../lib/auth';
 import SubscriptionGate from '../SubscriptionGate';
@@ -16,6 +16,7 @@ import { getRoleLabel, isViewOnly } from '../../lib/permissions';
 import Button from '../ui/Button';
 import LanguageSwitcher from '../LanguageSwitcher';
 import { useI18n } from '../../lib/i18n';
+import { useSwitchState, switchCompany } from '../../lib/superAdmin';
 
 
 interface NavItemProps {
@@ -24,9 +25,10 @@ interface NavItemProps {
   label: string;
   active: boolean;
   onClick?: () => void;
+  badge?: number;
 }
 
-const NavItem: React.FC<NavItemProps> = ({ to, icon, label, active, onClick }) => (
+const NavItem: React.FC<NavItemProps> = ({ to, icon, label, active, onClick, badge }) => (
   <li>
     <Link
       to={to}
@@ -36,7 +38,8 @@ const NavItem: React.FC<NavItemProps> = ({ to, icon, label, active, onClick }) =
       onClick={onClick}
     >
       <span className="mr-3">{icon}</span>
-      <span>{label}</span>
+      <span className="flex-1">{label}</span>
+      {!!badge && <span className="ml-2 min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center">{badge > 99 ? '99+' : badge}</span>}
     </Link>
   </li>
 );
@@ -54,6 +57,7 @@ const MainLayout: React.FC = () => {
   const location  = useLocation();
   const navigate  = useNavigate();
     const { user, logout, hasPermission, profileDebug } = useAuthStore();
+  const sw = useSwitchState();
 
   const navGroups: NavGroup[] = [
     {
@@ -119,17 +123,6 @@ const MainLayout: React.FC = () => {
       ],
     },
     {
-      label: 'System Admin',
-      items: [
-        { to: '/admin/companies',       icon: <Building size={20} />, label: 'Companies',        roles: [UserRole.SUPER_ADMIN] },
-        { to: '/admin/subscriptions',   icon: <CreditCard size={20} />, label: 'Subscriptions',  roles: [UserRole.SUPER_ADMIN] },
-        { to: '/admin/bill-templates',  icon: <FileText size={20} />, label: 'Bill Templates',  roles: [UserRole.SUPER_ADMIN] },
-        { to: '/admin/agencies',        icon: <Building size={20} />, label: 'Agencies',         roles: [UserRole.SUPER_ADMIN] },
-        { to: '/admin/users',           icon: <User size={20} />,     label: 'User Management',  roles: [UserRole.SUPER_ADMIN] },
-        { to: '/admin/master-inventory',icon: <Package size={20} />,  label: 'Master Inventory', roles: [UserRole.SUPER_ADMIN] },
-      ],
-    },
-    {
       label: 'Administration',
       items: [
         { to: '/hr',       icon: <Users size={20} />,    label: 'Human Resources',
@@ -146,6 +139,7 @@ const MainLayout: React.FC = () => {
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
         { to: '/leave',    icon: <ClipboardList size={20} />, label: 'Leave',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
+        { to: '/agencies', icon: <Building size={20} />, label: 'Agencies', roles: [UserRole.ADMIN] },
         { to: '/users',    icon: <User size={20} />,     label: 'Users',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/reports',  icon: <FileText size={20} />, label: 'Reports',
@@ -172,7 +166,25 @@ const MainLayout: React.FC = () => {
       { to: '/profile',       icon: <User size={20} />,          label: 'My profile', roles: R },
     ],
   }];
-  const visibleGroups = user?.role === UserRole.SALES_REP ? repGroups : navGroups;
+  const SUPER = [UserRole.SUPER_ADMIN];
+  const superGroups: NavGroup[] = [{
+    label: 'Super Admin',
+    items: [
+      { to: '/admin',                 icon: <Shield size={20} />,     label: 'Control Panel',    roles: SUPER },
+      { to: '/admin/companies',       icon: <Building size={20} />,   label: 'Companies',        roles: SUPER },
+      { to: '/admin/admins',          icon: <UserCog size={20} />,    label: 'Company Admins',   roles: SUPER },
+      { to: '/admin/subscriptions',   icon: <CreditCard size={20} />, label: 'Subscriptions',    roles: SUPER },
+      { to: '/admin/agencies',        icon: <Store size={20} />,      label: 'Agencies',         roles: SUPER },
+      { to: '/admin/bill-templates',  icon: <FileText size={20} />,   label: 'Bill Templates',   roles: SUPER },
+      { to: '/admin/master-inventory',icon: <Package size={20} />,    label: 'Master Inventory', roles: SUPER },
+    ],
+  }];
+  // reps / routes / agencies are the company Admin's work, so the Super Admin never sees them (even in the support view)
+  const ADMIN_ONLY = ['/users', '/routes', '/route-plans', '/sfa/route-request', '/agencies'];
+  const supportGroups: NavGroup[] = navGroups.map(g => ({ ...g, items: g.items.filter(i => !ADMIN_ONLY.includes(i.to)) }));
+  const isSuper = user?.role === UserRole.SUPER_ADMIN;
+  const visibleGroups = isSuper ? (sw.switched ? [...superGroups, ...supportGroups] : superGroups)
+    : user?.role === UserRole.SALES_REP ? repGroups : navGroups;
 
   const handleLogout = () => { logout(); navigate('/login'); };
 
@@ -277,6 +289,12 @@ const MainLayout: React.FC = () => {
         </header>
 
         <main className="flex-1 overflow-auto bg-slate-100 p-4 sm:p-6 lg:p-8">
+          {isSuper && sw.switched && (
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm border bg-amber-50 text-amber-800 border-amber-200">
+              <span>Support view: <b>{sw.companyName || 'company'}</b>. Everything you open belongs to this company.</span>
+              <button onClick={() => switchCompany(null).catch(e => alert(e.message))} className="shrink-0 h-9 px-3 rounded-lg bg-amber-600 text-white font-semibold flex items-center gap-1"><ArrowLeftRight size={15} /> Back to Control Panel</button>
+            </div>
+          )}
           <SubscriptionGate onLogout={handleLogout}>
             <Outlet />
           </SubscriptionGate>
@@ -284,7 +302,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 24 · Dec 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 25 · Dec 2026')}</span></p>
           </div>
         </footer>
       </div>
