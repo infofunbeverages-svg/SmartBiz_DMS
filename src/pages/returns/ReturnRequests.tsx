@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Undo2, Check, Ban, AlertCircle, CheckCircle2, Image as ImageIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { withProfiles } from '../../lib/withProfiles';
 
 interface R { id: string; quantity: number; category: string; batch_no: string | null; reason: string | null; status: string; photo_paths: string[] | null; created_at: string; products?: { name: string } | null; shops?: { name: string } | null; profiles?: { full_name: string } | null }
 const CAT: Record<string, string> = { GOODS: 'Good stock', SHORT_EXPIRY: 'Short expiry', EXPIRED: 'Expired' };
@@ -12,9 +13,9 @@ const ReturnRequests: React.FC = () => {
   const [view, setView] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('return_requests').select('*, products(name), shops(name), profiles:rep_id(full_name)').eq('status', tab).order('created_at', { ascending: false }).limit(100);
+    const { data, error } = await supabase.from('return_requests').select('*, products(name), shops(name)').eq('status', tab).order('created_at', { ascending: false }).limit(100);
     if (error) setMsg({ type: 'err', text: error.message + ' (did you run step27_returns_assets.sql?)' });
-    setRows((data as any[]) || []);
+    setRows(await withProfiles(data as any[], 'rep_id'));
   }, [tab]);
   useEffect(() => { load(); }, [load]);
 

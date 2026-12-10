@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Route as RouteIcon, Check, Ban, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { withProfiles } from '../../lib/withProfiles';
 import { useAuthStore } from '../../lib/auth';
 import { UserRole } from '../../types/user';
 
@@ -26,11 +27,11 @@ const RouteRequest: React.FC = () => {
   const load = useCallback(async () => {
     const [r, q] = await Promise.all([
       supabase.from('routes').select('id, name').order('name'),
-      supabase.from('route_date_requests').select('*, profiles:rep_id(full_name)').order('created_at', { ascending: false }).limit(100),
+      supabase.from('route_date_requests').select('*').order('created_at', { ascending: false }).limit(100),
     ]);
     setRoutes((r.data as any[]) || []);
     if (q.error) setMsg({ type: 'err', text: q.error.message + ' (did you run step25_sfa_round1.sql?)' });
-    setRows((q.data as Req[]) || []);
+    setRows((await withProfiles(q.data as any[], 'rep_id')) as Req[]);
   }, []);
   useEffect(() => { load(); }, [load]);
   const routeName = (id: string) => routes.find(r => r.id === id)?.name || '—';

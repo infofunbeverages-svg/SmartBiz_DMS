@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Ca
 import Button from '../../components/ui/Button';
 import { useAuthStore } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
+import { withProfiles } from '../../lib/withProfiles';
 
 interface RepLocation {
   sales_rep_id: string;
@@ -45,14 +46,15 @@ const ManagerMapView: React.FC = () => {
       const today = new Date().toISOString().split('T')[0];
       const { data, error } = await supabase
         .from('gps_tracking_logs')
-        .select('sales_rep_id, latitude, longitude, activity, recorded_at, address, profiles(full_name)')
+        .select('sales_rep_id, latitude, longitude, activity, recorded_at, address')
         .eq('duty_date', today)
         .order('recorded_at', { ascending: false });
 
       if (error) throw error;
+      const logs = await withProfiles(data as any[], 'sales_rep_id');
 
       const latestByRep = new Map<string, RepLocation>();
-      (data ?? []).forEach((log: any) => {
+      logs.forEach((log: any) => {
         if (!latestByRep.has(log.sales_rep_id)) {
           latestByRep.set(log.sales_rep_id, {
             sales_rep_id: log.sales_rep_id,

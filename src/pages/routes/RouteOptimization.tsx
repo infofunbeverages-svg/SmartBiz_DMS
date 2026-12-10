@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Ca
 import Button from '../../components/ui/Button';
 import { useAuthStore } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
+import { withProfiles } from '../../lib/withProfiles';
 
 interface Shop { id: string; name: string; address: string; route: string; }
 interface RouteStop { shopId: string; shopName: string; order: number; estimatedTime?: string; notes?: string; }
@@ -32,10 +33,10 @@ const RouteOptimization: React.FC = () => {
       // Load reps
       const { data: repData } = await supabase
         .from('agency_users')
-        .select('user_id, profiles(full_name)')
+        .select('user_id')
         .eq('agency_id', user.agencyId)
         .eq('role', 'SALES_REP');
-      setReps((repData ?? []).map((r: any) => ({ id: r.user_id, name: r.profiles?.full_name ?? 'Rep' })));
+      setReps((await withProfiles(repData as any[], 'user_id')).map((r: any) => ({ id: r.user_id, name: r.profiles?.full_name ?? 'Rep' })));
 
       // Load existing routes (localStorage fallback until routes table created)
       const saved = localStorage.getItem(`routes_${user.agencyId}`);

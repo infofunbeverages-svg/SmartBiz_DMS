@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CalendarOff, Plus, X, Check, Ban, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { withProfiles } from '../../lib/withProfiles';
 import { useAuthStore } from '../../lib/auth';
 
 interface L { id: string; user_id: string; leave_type: string; from_date: string; to_date: string; days: number; reason: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'; decision_note: string | null; profiles?: { full_name: string } | null }
@@ -20,9 +21,9 @@ const Leave: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('leave_requests').select('*, profiles:user_id(full_name)').order('created_at', { ascending: false }).limit(200);
+    const { data, error } = await supabase.from('leave_requests').select('*').order('created_at', { ascending: false }).limit(200);
     if (error) setMsg({ type: 'err', text: error.message + ' (did you run step23_targets_leave.sql?)' });
-    setRows((data as any[]) || []);
+    setRows(await withProfiles(data as any[], 'user_id'));
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);

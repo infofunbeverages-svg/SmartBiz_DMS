@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { BadgePercent, Check, Ban, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { withProfiles } from '../../lib/withProfiles';
 
 interface Item { id: string; inventory_id: string; product_name: string; quantity: number; unit_price: number; discount: number; total_amount: number; is_free: any; free_reason: string | null }
 interface B { id: string; booking_number: string; booking_date: string; total_amount: number; special_reason: string | null; booking_items: Item[]; shops?: { name: string } | null; profiles?: { full_name: string } | null }
@@ -16,12 +17,12 @@ const SpecialOrders: React.FC = () => {
   const load = useCallback(async () => {
     setLoading(true);
     const [b, p] = await Promise.all([
-      supabase.from('bookings').select('id, booking_number, booking_date, total_amount, special_reason, booking_items(*), shops(name), profiles:sales_rep_id(full_name)')
+      supabase.from('bookings').select('id, booking_number, booking_date, total_amount, special_reason, booking_items(*), shops(name)')
         .eq('approval_status', 'PENDING').order('created_at', { ascending: true }).limit(100),
       supabase.from('products').select('id, price'),
     ]);
     if (b.error) setMsg({ type: 'err', text: b.error.message + ' (did you run step26_special_orders.sql?)' });
-    setRows((b.data as any[]) || []);
+    setRows(await withProfiles(b.data as any[], 'sales_rep_id'));
     setStd(Object.fromEntries(((p.data as any[]) || []).map(x => [x.id, Number(x.price)])));
     setLoading(false);
   }, []);
