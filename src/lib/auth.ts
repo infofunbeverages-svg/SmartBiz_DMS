@@ -4,6 +4,9 @@ import { supabase } from './supabase';
 import { toLoginEmail } from './loginName';
 import { isAutoLogoutRole, wasBrowserClosed } from './autoLogout';
 
+const NO_AGENCY_MSG = 'Your account is not linked to an agency yet. Please contact your admin.';
+const INACTIVE_MSG = 'Your account has been deactivated. Please contact your admin.';
+
 const normalizeRole = (role: string | null | undefined): UserRole => {
   if (!role) return UserRole.SALES_REP;
   const r = role.toUpperCase().trim();
@@ -24,6 +27,7 @@ const mapProfileToUser = (
   role:             normalizeRole(profile.role as string),
   companyId:        (profile.company_id as string) || undefined,
   agencyId:         (profile.agency_id as string) || undefined,
+  active:           String(profile.status ?? 'ACTIVE').toUpperCase() !== 'INACTIVE',
   managedAgencies:  (profile.managed_agencies as string[]) || undefined,
   territoryId:      (profile.territory_id as string) || undefined,
   createdAt:        authUser.created_at,
@@ -138,6 +142,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       } else {
         set({ user: mapProfileToUser(profile, session.user), isAuthenticated: true, isLoading: false });
       }
+      const cu = get().user;
+      if (cu && (cu.active === false || (cu.role === UserRole.SALES_REP && !cu.agencyId))) {
+        purgeStoredSession();
+        void supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        set({ user: null, isAuthenticated: false, isLoading: false, error: (get().user?.active === false ? INACTIVE_MSG : NO_AGENCY_MSG) });
+      }
     } catch (err) {
       set({ profileDebug: `CATCH: ${(err as Error)?.message}` });
       set({ user: null, isAuthenticated: false, isLoading: false });
@@ -221,6 +231,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
       } else {
         set({ user: mapProfileToUser(profile, data.user), isAuthenticated: true, isLoading: false, error: null });
+      }
+      // a sales rep must belong to an agency (company-warehouse reps belong to the warehouse agency)
+      const u = get().user;
+      if (u && (u.active === false || (u.role === UserRole.SALES_REP && !u.agencyId))) {
+        purgeStoredSession();
+        void supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        set({ user: null, isAuthenticated: false, isLoading: false, error: (get().user?.active === false ? INACTIVE_MSG : NO_AGENCY_MSG) });
       }
     } catch (err: unknown) {
       const msg = (err as Error)?.message ?? 'An unexpected error occurred';

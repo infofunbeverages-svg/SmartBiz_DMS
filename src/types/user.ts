@@ -22,6 +22,7 @@ export interface User {
   role: UserRole;
   companyId?: string;
   agencyId?: string;          // scoped agency (for AGENCY_OWNER, CLERK, REP)
+  active?: boolean;           // false when an admin deactivated the account
   managedAgencies?: string[]; // Area Sales Manager walata
   territoryId?: string;
   createdAt: string;

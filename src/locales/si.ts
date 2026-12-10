@@ -35,7 +35,7 @@ export const si: Record<string, string> = {
   "Terms &amp; conditions": "නියම සහ කොන්දේසි",
   "Privacy Policy": "රහස්‍යතා ප්‍රතිපත්තිය",
   "All rights reserved Smartbiz DMS 2026": "සියලුම හිමිකම් ඇවිරිණි — Smartbiz DMS 2026",
-  "Build 27 · Dec 2026": "Build 27 · 2026 දෙසැ",
+  "Build 28 · Dec 2026": "Build 28 · 2026 දෙසැ",
   "More": "තවත්",
   "Return request": "ආපසු භාර ඉල්ලීම",
   "Return Requests": "ආපසු භාර ඉල්ලීම්",
@@ -328,4 +328,7 @@ export const si: Record<string, string> = {
   "Reject": "ප්‍රතික්ෂේප කරන්න",
   "Waiting for admin approval · orders only, no billing yet": "ඇඩ්මින් අනුමැතිය බලා සිටී · ඇණවුම් පමණයි, තවම බිල් කළ නොහැක",
   "Rejected by admin": "ඇඩ්මින් ප්‍රතික්ෂේප කළා",
+  "GRN (Goods Received)": "GRN (භාණ්ඩ ලැබීම)",
+  "Lorry Loading / Unloading": "ලොරි පැටවීම / බෑම",
+  "Agency Block / Unblock": "ඒජන්සි අවහිර / ඉවත් කිරීම",
 };

@@ -35,8 +35,13 @@ const AgencyManagement = () => {
   const [editMember, setEditMember] = useState<any | null>(null);
   const [teamBusy, setTeamBusy] = useState(false);
 
+  const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
+  const isSuper = user?.role === 'SUPER_ADMIN';
+
   useEffect(() => {
     fetchAgencies();
+    if (isSuper) supabase.from('companies').select('id, name').order('name').then(({ data }) => setCompanies((data as any[]) || []));
+    // eslint-disable-next-line
   }, []);
 
   const fetchAgencies = async () => {
@@ -215,6 +220,13 @@ const AgencyManagement = () => {
             </div>
             <form onSubmit={handleSubmit} className="p-4 space-y-3">
               
+              {isSuper && (
+                <div><label className="text-sm font-medium">Company *</label>
+                  <select required className={input} value={formData.company_id} onChange={set('company_id')}>
+                    <option value="">Select company…</option>
+                    {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select></div>
+              )}
               <div><label className="text-sm font-medium">Agency Name *</label>
                 <input required className={input} value={formData.name} onChange={set('name')} /></div>
               <div><label className="text-sm font-medium">Owner Name</label>

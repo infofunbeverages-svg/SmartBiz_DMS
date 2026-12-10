@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuthStore } from '../lib/auth';
-import { useSwitchState } from '../lib/superAdmin';
 import { dashboardService } from '../lib/dashboardService';
 import { UserRole } from '../types/user';
 import { supabase } from '../lib/supabase';
@@ -30,7 +29,6 @@ interface RecentActivity {
 
 const Dashboard: React.FC = () => {
   const { user } = useAuthStore();
-  const sw = useSwitchState();
   const [stats, setStats] = useState({
     todaySales: 0,
     monthlySales: 0,
@@ -205,8 +203,6 @@ const Dashboard: React.FC = () => {
 
   // sales reps work from the SFA home
   if (user?.role === UserRole.SALES_REP) return <Navigate to="/sfa" replace />;
-  // the Super Admin works from the control panel (the company dashboard is only for the support view)
-  if (user?.role === UserRole.SUPER_ADMIN && sw.loaded && !sw.switched) return <Navigate to="/admin" replace />;
 
   if (isLoading) {
   return (

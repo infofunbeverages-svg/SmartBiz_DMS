@@ -14,7 +14,7 @@ const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [keep, setKeep] = useState(true);
-  const { login, isAuthenticated, isLoading, error, checkSession } = useAuthStore();
+  const { login, isAuthenticated, isLoading, error, checkSession, user } = useAuthStore();
 
   const [reason] = useState(() => { try { const r = sessionStorage.getItem('logout_reason'); sessionStorage.removeItem('logout_reason'); return r; } catch { return null; } });
 
@@ -27,7 +27,7 @@ const Login: React.FC = () => {
     await login(email, password);
   };
 
-  if (isAuthenticated) return <Navigate to="/dashboard" />;
+  if (isAuthenticated) return <Navigate to={user?.role === 'SUPER_ADMIN' ? '/admin' : '/dashboard'} />;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">

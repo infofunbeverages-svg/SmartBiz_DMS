@@ -35,7 +35,7 @@ export const ta: Record<string, string> = {
   "Terms &amp; conditions": "விதிமுறைகள் & நிபந்தனைகள்",
   "Privacy Policy": "தனியுரிமைக் கொள்கை",
   "All rights reserved Smartbiz DMS 2026": "அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை — Smartbiz DMS 2026",
-  "Build 27 · Dec 2026": "Build 27 · டிச 2026",
+  "Build 28 · Dec 2026": "Build 28 · டிச 2026",
   "More": "மேலும்",
   "Return request": "திருப்பி அனுப்பும் கோரிக்கை",
   "Return Requests": "திருப்பி அனுப்பும் கோரிக்கைகள்",
@@ -328,4 +328,7 @@ export const ta: Record<string, string> = {
   "Reject": "நிராகரி",
   "Waiting for admin approval · orders only, no billing yet": "நிர்வாகி ஒப்புதலுக்காகக் காத்திருக்கிறது · ஆர்டர்கள் மட்டும், இன்னும் பில் இல்லை",
   "Rejected by admin": "நிர்வாகி நிராகரித்தார்",
+  "GRN (Goods Received)": "GRN (பொருட்கள் பெறுதல்)",
+  "Lorry Loading / Unloading": "லாரி ஏற்றுதல் / இறக்குதல்",
+  "Agency Block / Unblock": "முகவர் தடை / நீக்கம்",
 };

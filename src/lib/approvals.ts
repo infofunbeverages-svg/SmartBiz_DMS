@@ -7,9 +7,9 @@ import { UserRole } from '../types/user';
 export interface Approvals { shops: number; special: number; returns: number; routes: number; total: number }
 const none: Approvals = { shops: 0, special: 0, returns: 0, routes: 0, total: 0 };
 
-const SPECIAL = [UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER];
-const RETURNS = [UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER];
-const ROUTES = [UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER];
+const SPECIAL = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER];
+const RETURNS = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER];
+const ROUTES = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER];
 
 const count = async (table: string, col: string): Promise<number> => {
   const { count: c, error } = await supabase.from(table).select('id', { count: 'exact', head: true }).eq(col, 'PENDING');
@@ -24,9 +24,9 @@ export const usePendingApprovals = (): Approvals => {
 
   const load = useCallback(async () => {
     const role = user?.role;
-    if (!role || role === UserRole.SALES_REP || role === UserRole.SUPER_ADMIN) { setA(none); return; }
+    if (!role || role === UserRole.SALES_REP) { setA(none); return; }
     const [shops, special, returns, routes] = await Promise.all([
-      role === UserRole.ADMIN ? count('shops', 'activation_status') : Promise.resolve(0),
+      (role === UserRole.ADMIN || role === UserRole.SUPER_ADMIN) ? count('shops', 'activation_status') : Promise.resolve(0),
       SPECIAL.includes(role) ? count('bookings', 'approval_status') : Promise.resolve(0),
       RETURNS.includes(role) ? count('return_requests', 'status') : Promise.resolve(0),
       ROUTES.includes(role) ? count('route_date_requests', 'status') : Promise.resolve(0),

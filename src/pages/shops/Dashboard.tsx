@@ -81,7 +81,7 @@ const ShopsDashboard: React.FC = () => {
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const canActivate = user?.role === UserRole.ADMIN;
+  const canActivate = user?.role === UserRole.SUPER_ADMIN || user?.role === UserRole.ADMIN;
   const isRep = user?.role === UserRole.SALES_REP;
   const [view, setView] = useState<'ALL' | 'PENDING'>('ALL');
   const [docFiles, setDocFiles] = useState<File[]>([]);

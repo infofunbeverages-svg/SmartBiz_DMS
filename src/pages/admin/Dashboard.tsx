@@ -102,7 +102,7 @@ const AdminDashboard: React.FC = () => {
         <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center"><Shield size={22} /></div>
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Super Admin Control Panel</h1>
-          <p className="text-sm text-slate-500">Companies, admins, subscriptions and blocking. Day-to-day work (reps, routes, agencies) is done by each company's Admin.</p>
+          <p className="text-sm text-slate-500">Companies, admins, subscriptions and blocking. Use “Open company” to step into any company and check or fix things.</p>
         </div>
       </div>
 

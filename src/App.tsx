@@ -23,6 +23,9 @@ import AgencyManagement from './pages/admin/AgencyManagement';
 import UserManagement from './pages/admin/UserManagement';
 import AgencyControl from './pages/admin/AgencyControl';
 import ShopApprovals from './pages/shops/ShopApprovals';
+import Grn from './pages/inventory/Grn';
+import VehicleLoads from './pages/transport/VehicleLoads';
+import VehicleLoadDetail from './pages/transport/VehicleLoadDetail';
 import CompanyAdmins from './pages/admin/CompanyAdmins';
 import InventoryMaster from './pages/admin/InventoryMaster';
 import PrivacyPolicy from './pages/legal/PrivacyPolicy';
@@ -108,13 +111,6 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   return <><AutoLogout /><ReminderWatcher />{children}</>;
 };
 
-// Admin-level work (reps, routes, agencies) belongs to each company's Admin, not the Super Admin
-const NotSuperAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuthStore();
-  if (user?.role === UserRole.SUPER_ADMIN) return <Navigate to="/admin" replace />;
-  return <>{children}</>;
-};
-
 const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // ProtectedRoute already verified the session; calling checkSession here caused an endless "Loading..." loop.
   const { user } = useAuthStore();
@@ -143,13 +139,16 @@ function App() {
           <Route path="orders/*"    element={<OrdersDashboard />} />
           <Route path="agencies/*"  element={<Navigate to="/admin/agencies" replace />} />
           <Route path="shops/*"     element={<ShopsDashboard />} />
-          <Route path="routes/*"    element={<NotSuperAdmin><RoutesDashboard /></NotSuperAdmin>} />
+          <Route path="routes/*"    element={<RoutesDashboard />} />
           <Route path="transport"   element={<TransportDashboard />} />
           <Route path="hr/*"        element={<HRDashboard />} />
           <Route path="expense"     element={<ExpenseDashboard />} />
-          <Route path="users/*"     element={<NotSuperAdmin><UsersDashboard /></NotSuperAdmin>} />
-          <Route path="agencies"    element={<NotSuperAdmin><AgencyManagement /></NotSuperAdmin>} />
-          <Route path="shop-approvals" element={<NotSuperAdmin><ShopApprovals /></NotSuperAdmin>} />
+          <Route path="users/*"     element={<UsersDashboard />} />
+          <Route path="agencies"    element={<AgencyManagement />} />
+          <Route path="shop-approvals" element={<ShopApprovals />} />
+          <Route path="grn"            element={<Grn />} />
+          <Route path="vehicle-loads"  element={<VehicleLoads />} />
+          <Route path="vehicle-loads/:id" element={<VehicleLoadDetail />} />
           <Route path="finance/*"   element={<FinanceDashboard />} />
           <Route path="accounts/*"  element={<AccountsDashboard />} />
 
@@ -174,7 +173,7 @@ function App() {
           <Route path="deliveries"    element={<Deliveries />} />
           <Route path="sfa/orders"    element={<MyOrders />} />
           <Route path="agency-stock"  element={<AgencyStock />} />
-          <Route path="route-plans"   element={<NotSuperAdmin><RoutePlans /></NotSuperAdmin>} />
+          <Route path="route-plans"   element={<RoutePlans />} />
           <Route path="visits"        element={<ShopVisits />} />
           <Route path="sfa"           element={<SfaHome page="HOME" />} />
           <Route path="sfa/shops"      element={<SfaHome page="SHOPS" />} />
@@ -194,7 +193,7 @@ function App() {
           <Route path="sfa/customers" element={<RepCustomers />} />
           <Route path="sfa/notifications" element={<NotificationSettings />} />
           <Route path="sfa/guide" element={<UserGuide />} />
-          <Route path="sfa/route-request" element={<NotSuperAdmin><RouteRequest /></NotSuperAdmin>} />
+          <Route path="sfa/route-request" element={<RouteRequest />} />
           <Route path="sfa/summary"   element={<RepSummary />} />
           <Route path="survey-questions" element={<SurveyQuestions />} />
           <Route path="sfa/reminders" element={<Reminders />} />

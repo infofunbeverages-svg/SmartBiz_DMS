@@ -7,7 +7,7 @@ import {
   Menu, X, LayoutDashboard, Package, ShoppingCart, Truck,
   Users, Receipt, Power, QrCode, MapPin, CalendarDays, FileText, Boxes, Undo2, MessageSquareWarning, BarChart3, LogOut, Store, Settings, CreditCard,
   Building, Map, ChevronDown, Bell, User,
-  Search, TrendingUp, Wallet, ClipboardList, Eye, Shield, UserCog, ArrowLeftRight,
+  Search, TrendingUp, Wallet, ClipboardList, Eye, Shield, UserCog, ArrowLeftRight, PackagePlus,
 } from 'lucide-react';
 import { useAuthStore } from '../../lib/auth';
 import SubscriptionGate from '../SubscriptionGate';
@@ -83,6 +83,8 @@ const MainLayout: React.FC = () => {
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK] },
         { to: '/billing',    icon: <FileText size={20} />,        label: 'Billing',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_REP, UserRole.SALES_MANAGER, UserRole.ACCOUNTANT] },
+        { to: '/vehicle-loads', icon: <Truck size={20} />, label: 'Lorry Loading / Unloading',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER] },
         { to: '/deliveries', icon: <Truck size={20} />,         label: 'Deliveries & Print',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER] },
         { to: '/targets', icon: <TrendingUp size={20} />, label: 'Targets',
@@ -93,6 +95,8 @@ const MainLayout: React.FC = () => {
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_REP, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
         { to: '/returns',    icon: <Undo2 size={20} />,          label: 'Returns',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_REP, UserRole.SALES_MANAGER, UserRole.ACCOUNTANT] },
+        { to: '/grn', icon: <PackagePlus size={20} />, label: 'GRN (Goods Received)',
+          roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER] },
         { to: '/agency-stock', icon: <Boxes size={20} />,        label: 'Agency Stock',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER] },
         { to: '/route-plans', icon: <CalendarDays size={20} />,    label: 'Route Plans',
@@ -128,7 +132,7 @@ const MainLayout: React.FC = () => {
     {
       label: 'Administration',
       items: [
-        { to: '/shop-approvals', icon: <Store size={20} />, label: 'Shop Approvals', roles: [UserRole.ADMIN] },
+        { to: '/shop-approvals', icon: <Store size={20} />, label: 'Shop Approvals', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
         { to: '/hr',       icon: <Users size={20} />,    label: 'Human Resources',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/return-requests', icon: <Undo2 size={20} />, label: 'Return Requests',
@@ -143,7 +147,7 @@ const MainLayout: React.FC = () => {
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
         { to: '/leave',    icon: <ClipboardList size={20} />, label: 'Leave',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.SALES_MANAGER, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER] },
-        { to: '/agencies', icon: <Building size={20} />, label: 'Agencies', roles: [UserRole.ADMIN] },
+        { to: '/agencies', icon: <Building size={20} />, label: 'Agencies', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
         { to: '/users',    icon: <User size={20} />,     label: 'Users',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/reports',  icon: <FileText size={20} />, label: 'Reports',
@@ -179,16 +183,13 @@ const MainLayout: React.FC = () => {
       { to: '/admin/admins',          icon: <UserCog size={20} />,    label: 'Company Admins',   roles: SUPER },
       { to: '/admin/users',           icon: <User size={20} />,       label: 'User Management',  roles: SUPER },
       { to: '/admin/subscriptions',   icon: <CreditCard size={20} />, label: 'Subscriptions',    roles: SUPER },
-      { to: '/admin/agencies',        icon: <Store size={20} />,      label: 'Agencies',         roles: SUPER },
+      { to: '/admin/agencies',        icon: <Store size={20} />,      label: 'Agency Block / Unblock', roles: SUPER },
       { to: '/admin/bill-templates',  icon: <FileText size={20} />,   label: 'Bill Templates',   roles: SUPER },
       { to: '/admin/master-inventory',icon: <Package size={20} />,    label: 'Master Inventory', roles: SUPER },
     ],
   }];
-  // reps / routes / agencies are the company Admin's work, so the Super Admin never sees them (even in the support view)
-  const ADMIN_ONLY = ['/users', '/routes', '/route-plans', '/sfa/route-request', '/agencies'];
-  const supportGroups: NavGroup[] = navGroups.map(g => ({ ...g, items: g.items.filter(i => !ADMIN_ONLY.includes(i.to)) }));
   const isSuper = user?.role === UserRole.SUPER_ADMIN;
-  const visibleGroups = isSuper ? (sw.switched ? [...superGroups, ...supportGroups] : superGroups)
+  const visibleGroups = isSuper ? [...superGroups, ...navGroups]
     : user?.role === UserRole.SALES_REP ? repGroups : navGroups;
 
   const handleLogout = () => { logout(); navigate('/login'); };
@@ -234,7 +235,7 @@ const MainLayout: React.FC = () => {
                     <ul className="space-y-1">
                       {filtered.map((item, ii) => (
                         <NavItem key={ii} to={item.to} icon={item.icon} label={t(item.label)}
-                          active={location.pathname.startsWith(item.to)} onClick={() => setSidebarOpen(false)} badge={badgeFor(item.to)} />
+                          active={item.to === '/admin' ? location.pathname === '/admin' : location.pathname.startsWith(item.to)} onClick={() => setSidebarOpen(false)} badge={badgeFor(item.to)} />
                       ))}
                     </ul>
                   </div>
@@ -307,7 +308,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 27 · Dec 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 28 · Dec 2026')}</span></p>
           </div>
         </footer>
       </div>
