@@ -24,6 +24,7 @@ import UserManagement from './pages/admin/UserManagement';
 import AgencyControl from './pages/admin/AgencyControl';
 import ShopApprovals from './pages/shops/ShopApprovals';
 import Grn from './pages/inventory/Grn';
+import AppDevices from './pages/admin/AppDevices';
 import VehicleLoads from './pages/transport/VehicleLoads';
 import VehicleLoadDetail from './pages/transport/VehicleLoadDetail';
 import CompanyAdmins from './pages/admin/CompanyAdmins';
@@ -147,6 +148,7 @@ function App() {
           <Route path="agencies"    element={<AgencyManagement />} />
           <Route path="shop-approvals" element={<ShopApprovals />} />
           <Route path="grn"            element={<Grn />} />
+          <Route path="app-devices"    element={<AppDevices />} />
           <Route path="vehicle-loads"  element={<VehicleLoads />} />
           <Route path="vehicle-loads/:id" element={<VehicleLoadDetail />} />
           <Route path="finance/*"   element={<FinanceDashboard />} />
