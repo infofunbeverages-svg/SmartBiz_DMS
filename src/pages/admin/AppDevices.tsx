@@ -4,8 +4,10 @@ import qrcode from '../../lib/vendor/qrcode';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { printHtml, esc } from '../../lib/printHtml';
+import { UserRole } from '../../types/user';
 
 interface Agency { id: string; name: string }
+interface Company { id: string; name: string }
 interface Device {
   id: string; agency_id: string; code: string; label: string | null; status: 'UNUSED' | 'ACTIVE' | 'REVOKED';
   device_name: string | null; activated_at: string | null; last_seen_at: string | null; created_at: string;
@@ -28,6 +30,9 @@ const when = (s: string | null) => (s ? new Date(s).toLocaleString() : '-');
 const AppDevices: React.FC = () => {
   const { user } = useAuthStore();
   const [agencies, setAgencies] = useState<Agency[]>([]);
+  const isSuper = user?.role === UserRole.SUPER_ADMIN;
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [companyId, setCompanyId] = useState('');
   const [agencyId, setAgencyId] = useState(user?.agencyId || '');
   const [rows, setRows] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,14 +42,37 @@ const AppDevices: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [qrFor, setQrFor] = useState<Device | null>(null);
 
+  // Super Admin: pick the company first, then one of ITS agencies.
   useEffect(() => {
+    if (!isSuper) return;
+    supabase.rpc('super_companies').then(({ data, error }) => {
+      if (error) return setMsg({ type: 'err', text: error.message });
+      const list = ((data as any[]) || []).map(c => ({ id: c.id, name: c.name })) as Company[];
+      setCompanies(list);
+      if (list.length === 1) setCompanyId(list[0].id);
+    });
+  }, [isSuper]);
+
+  // Admin / Owner: the company is their own (RLS), so only their company's agencies are listed.
+  useEffect(() => {
+    if (isSuper) {
+      setAgencyId('');
+      if (!companyId) { setAgencies([]); return; }
+      supabase.rpc('super_agencies', { p_company: companyId }).then(({ data, error }) => {
+        if (error) return setMsg({ type: 'err', text: error.message });
+        const list = ((data as any[]) || []).map(a => ({ id: a.id, name: a.name })) as Agency[];
+        setAgencies(list);
+        if (list.length === 1) setAgencyId(list[0].id);
+      });
+      return;
+    }
     supabase.from('agencies').select('id, name').order('name').then(({ data }) => {
       const list = (data as Agency[]) || [];
       setAgencies(list);
       if (!agencyId && list.length === 1) setAgencyId(list[0].id);
     });
     // eslint-disable-next-line
-  }, []);
+  }, [isSuper, companyId]);
 
   const load = useCallback(async () => {
     if (!agencyId) { setRows([]); setLoading(false); return; }
@@ -56,7 +84,7 @@ const AppDevices: React.FC = () => {
   }, [agencyId]);
   useEffect(() => { load(); }, [load]);
 
-  const agencyName = agencies.find(a => a.id === agencyId)?.name || '';
+  const agencyName = (isSuper && companies.find(c => c.id === companyId) ? companies.find(c => c.id === companyId)!.name + ' · ' : '') + (agencies.find(a => a.id === agencyId)?.name || '');
 
   const generate = async () => {
     setMsg(null);
@@ -110,11 +138,20 @@ const AppDevices: React.FC = () => {
       )}
 
       <div className="card p-4 space-y-3">
-        {agencies.length !== 1 && (
+        {isSuper && (
+          <select className={inputCls} value={companyId} onChange={e => setCompanyId(e.target.value)}>
+            <option value="">Select company…</option>
+            {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        )}
+        {(!isSuper || companyId) && agencies.length !== 1 && (
           <select className={inputCls} value={agencyId} onChange={e => setAgencyId(e.target.value)}>
             <option value="">Select agency…</option>
             {agencies.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
+        )}
+        {agencies.length === 1 && agencyId && (
+          <div className="text-sm text-slate-600">Agency: <b>{agencies[0].name}</b></div>
         )}
         <div className="grid grid-cols-3 gap-2">
           <input className={inputCls} type="number" min={1} max={20} value={count} onChange={e => setCount(e.target.value)} placeholder="How many" />
@@ -126,7 +163,7 @@ const AppDevices: React.FC = () => {
       </div>
 
       {loading ? <p className="text-slate-500">Loading…</p> : !agencyId ? (
-        <div className="card p-8 text-center text-slate-500">Select an agency.</div>
+        <div className="card p-8 text-center text-slate-500">{isSuper && !companyId ? 'Select a company, then an agency.' : 'Select an agency.'}</div>
       ) : rows.length === 0 ? (
         <div className="card p-8 text-center text-slate-500">No codes yet. Generate one above.</div>
       ) : rows.map(d => (
