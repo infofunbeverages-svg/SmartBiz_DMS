@@ -82,6 +82,7 @@ const ShopsDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const canActivate = user?.role === UserRole.SUPER_ADMIN || user?.role === UserRole.ADMIN;
+  const isSuper = user?.role === UserRole.SUPER_ADMIN;
   const isRep = user?.role === UserRole.SALES_REP;
   const [view, setView] = useState<'ALL' | 'PENDING'>('ALL');
   const [docFiles, setDocFiles] = useState<File[]>([]);
@@ -280,6 +281,14 @@ const ShopsDashboard: React.FC = () => {
 
   const pendingCount = shops.filter(s => s.activation_status === 'PENDING').length;
   const shownShops = view === 'PENDING' ? shops.filter(s => s.activation_status === 'PENDING') : shops;
+  const deleteShopForever = async (s: any) => {
+    if (!window.confirm(`DELETE "${s.name}" permanently?\n\nThis cannot be undone. If the shop has bills or payments it cannot be deleted - use Close instead.`)) return;
+    if ((window.prompt('Type the shop name to confirm:') || '').trim() !== String(s.name).trim()) { window.alert('Name did not match. Nothing was deleted.'); return; }
+    const { error } = await supabase.from('shops').delete().eq('id', s.id);
+    if (error) { window.alert(/foreign key|violates/i.test(error.message) ? 'This shop has bills / payments / history, so it cannot be deleted. Keep it CLOSED instead.' : error.message); return; }
+    fetchShops();
+  };
+
   const reopenShop = async (s: any) => {
     if (!window.confirm(`Re-open ${s.name}?`)) return;
     const { error } = await supabase.rpc('reopen_shop', { p_shop: s.id });
@@ -368,6 +377,7 @@ const ShopsDashboard: React.FC = () => {
                         {shop.activation_status === 'PENDING' && <button onClick={() => activate(shop, 'REJECTED')} className="h-8 px-2 rounded-lg border border-red-300 text-red-700 text-xs font-semibold">Reject</button>}
                       </>
                     )}
+                    {isSuper && <button onClick={() => deleteShopForever(shop)} className="h-8 px-2 rounded-lg border border-red-300 text-red-700 text-xs font-semibold" title="Permanent delete (Super Admin only)">Delete</button>}
                     {canActivate && shop.is_closed && <button onClick={() => reopenShop(shop)} className="h-8 px-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">Re-open</button>}
                     <button onClick={() => openEdit(shop)} className="p-2 rounded-lg border border-slate-200 text-slate-600" aria-label="Edit"><Pencil size={16} /></button>
                   </div>

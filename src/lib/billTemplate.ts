@@ -208,6 +208,7 @@ function drawBill(doc: jsPDF, d: BillData, cfg: BillConfig, logo: string | null,
   y += 1; line(m, y, R, y, 0.4, accent); y += 2;
 
   // ---- totals
+  const totalsTop = y;
   const tx = narrow ? m : qtyR - wQty - 6;
   const row = (k: string, v: string, bold = false) => {
     ensure(lh); font(bold ? 'bold' : 'normal', bold ? fs + 1 : fs); if (draw) doc.setTextColor(25);
@@ -224,7 +225,17 @@ function drawBill(doc: jsPDF, d: BillData, cfg: BillConfig, logo: string | null,
   } else row(d.totalLabel || 'ORDER TOTAL', fmt(d.net), true);
 
   // ---- note / signatures / footer
-  if (d.note) { y += 2; paragraph(`Note: ${d.note}`, 'left', 'italic', fs - 3, 110); }
+  if (d.note) {
+    if (narrow) { y += 2; paragraph(`Note: ${d.note}`, 'left', 'italic', fs - 3, 110); }
+    else {
+      // wide bill: small note in the empty space on the left, beside the totals
+      const nw = Math.max(20, tx - m - 4);
+      font('italic', fs - 3); if (draw) doc.setTextColor(110);
+      let ny = totalsTop;
+      wrap(`Note: ${d.note}`, nw).forEach(l => { T(l, m, ny + lh * 0.7); ny += lh * 0.85; });
+      if (ny > y) y = ny;
+    }
+  }
   if (cfg.showSignatures) {
     y += lh * 2.2; ensure(lh * 3);
     font('normal', fs - 0.5); if (draw) doc.setTextColor(60);
