@@ -224,7 +224,7 @@ function drawBill(doc: jsPDF, d: BillData, cfg: BillConfig, logo: string | null,
   } else row(d.totalLabel || 'ORDER TOTAL', fmt(d.net), true);
 
   // ---- note / signatures / footer
-  if (d.note) { y += 2; paragraph(d.note, 'left', 'italic', fs - 2, 110); }
+  if (d.note) { y += 2; paragraph(`Note: ${d.note}`, 'left', 'italic', fs - 3, 110); }
   if (cfg.showSignatures) {
     y += lh * 2.2; ensure(lh * 3);
     font('normal', fs - 0.5); if (draw) doc.setTextColor(60);

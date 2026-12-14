@@ -14,7 +14,7 @@ const MAX_PHOTOS = 4;
 const emptyForm = {
   name: '', owner_name: '', purchasing_person: '', purchasing_person_phone: '', phone: '',
   address: '', address_line2: '', area: '', br_number: '', nic_number: '', town: '', shop_class: '', channel: '', route_id: '',
-  shop_type: '', agency_id: '', credit_limit: 0, credit_days: 0,
+  shop_type: '', agency_id: '', credit_limit: 0, credit_days: 0, special_notes: '',
 };
 type Gps = { lat: number; lng: number } | null;
 const SHOP_TYPES: { group: string; channel: string; items: string[] }[] = [
@@ -204,7 +204,7 @@ const ShopsDashboard: React.FC = () => {
       purchasing_person_phone: s.purchasing_person_phone || '', phone: s.phone || '',
       address: s.address || '', address_line2: s.address_line2 || '', area: s.area || '', br_number: s.br_number || '',
       nic_number: s.nic_number || '', town: s.town || '', shop_class: s.shop_type || s.shop_class || '', channel: s.channel || '', route_id: s.route_id || '', credit_days: Number(s.credit_days || 0),
-      shop_type: s.shop_type || '', agency_id: s.agency_id || '', credit_limit: Number(s.credit_limit || 0),
+      shop_type: s.shop_type || '', agency_id: s.agency_id || '', credit_limit: Number(s.credit_limit || 0), special_notes: s.special_notes || '',
     });
     setLands(s.land_numbers?.length ? s.land_numbers : ['']);
     setMobiles(s.mobile_numbers?.length ? s.mobile_numbers : (s.phone ? [s.phone] : ['']));
@@ -280,6 +280,13 @@ const ShopsDashboard: React.FC = () => {
 
   const pendingCount = shops.filter(s => s.activation_status === 'PENDING').length;
   const shownShops = view === 'PENDING' ? shops.filter(s => s.activation_status === 'PENDING') : shops;
+  const reopenShop = async (s: any) => {
+    if (!window.confirm(`Re-open ${s.name}?`)) return;
+    const { error } = await supabase.rpc('reopen_shop', { p_shop: s.id });
+    if (error) { window.alert(error.message); return; }
+    fetchShops();
+  };
+
   const activate = async (s: any, status: 'ACTIVE' | 'REJECTED') => {
     let note: string | null = null;
     if (status === 'REJECTED') { note = window.prompt('Reason for rejecting (optional):'); if (note === null) return; }
@@ -348,7 +355,7 @@ const ShopsDashboard: React.FC = () => {
                       ? <img src={thumbs[shop.id]} alt="" className="h-12 w-12 rounded object-cover shrink-0" />
                       : <div className="h-12 w-12 rounded bg-gray-100 flex items-center justify-center shrink-0"><Store className="h-5 w-5 text-gray-500" /></div>}
                     <div className="ml-3 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{shop.name}{shop.activation_status === 'PENDING' && <span className="ml-2 px-1.5 py-0.5 text-[10px] rounded bg-amber-100 text-amber-800 font-semibold">PENDING</span>}{shop.activation_status === 'REJECTED' && <span className="ml-2 px-1.5 py-0.5 text-[10px] rounded bg-red-100 text-red-700 font-semibold">REJECTED</span>}</p>
+                      <p className="text-sm font-medium text-gray-900 truncate">{shop.name}{shop.activation_status === 'PENDING' && <span className="ml-2 px-1.5 py-0.5 text-[10px] rounded bg-amber-100 text-amber-800 font-semibold">PENDING</span>}{shop.activation_status === 'REJECTED' && <span className="ml-2 px-1.5 py-0.5 text-[10px] rounded bg-red-100 text-red-700 font-semibold">REJECTED</span>}{shop.is_closed && <span className="ml-2 px-1.5 py-0.5 text-[10px] rounded bg-slate-800 text-white font-semibold">CLOSED</span>}</p>
                       <p className="text-xs text-gray-500 flex items-center gap-1 truncate"><MapPin className="h-3 w-3 shrink-0" />{[shop.address, shop.area].filter(Boolean).join(', ') || '-'}</p>
                       <p className="text-xs text-gray-400 truncate">{[shop.phone, ...(shop.land_numbers || [])].filter(Boolean).join(' · ')}</p>
                     </div>
@@ -361,6 +368,7 @@ const ShopsDashboard: React.FC = () => {
                         {shop.activation_status === 'PENDING' && <button onClick={() => activate(shop, 'REJECTED')} className="h-8 px-2 rounded-lg border border-red-300 text-red-700 text-xs font-semibold">Reject</button>}
                       </>
                     )}
+                    {canActivate && shop.is_closed && <button onClick={() => reopenShop(shop)} className="h-8 px-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">Re-open</button>}
                     <button onClick={() => openEdit(shop)} className="p-2 rounded-lg border border-slate-200 text-slate-600" aria-label="Edit"><Pencil size={16} /></button>
                   </div>
                 </div>
@@ -515,6 +523,10 @@ const ShopsDashboard: React.FC = () => {
                   <label className={labelCls}>Credit Days</label>
                   <input type="number" min={0} className={inputCls} value={form.credit_days} onChange={e => set('credit_days', Number(e.target.value))} />
                 </div>
+              </div>
+              <div>
+                <label className={labelCls}>Special notes <span className="text-slate-400 font-normal">(delivery time, shop closed days, non-purchase days…)</span></label>
+                <textarea rows={2} className={inputCls + ' h-auto py-2'} value={form.special_notes} onChange={e => set('special_notes', e.target.value)} />
               </div>
 
               <div className="rounded-xl border border-slate-200 p-3 space-y-2">

@@ -13,9 +13,9 @@ interface StockRow { product_id: string; qty_on_hand: number; qty_reserved: numb
 interface Invoice {
   id: string; invoice_no: string; customer_id: string; agency_id: string | null; date: string;
   total_amount: number; discount: number; tax: number; net_amount: number; payment_method: string;
-  payment_status: string; printed_at?: string | null; print_count?: number | null; sales_rep_id?: string | null; channel?: string | null; created_by_role?: string | null; returned_amount?: number | null; status: string | null; vat_applied: boolean | null; vat_rate: number | null; created_at: string;
+  payment_status: string; printed_at?: string | null; print_count?: number | null; sales_rep_id?: string | null; channel?: string | null; created_by_role?: string | null; notes?: string | null; returned_amount?: number | null; status: string | null; vat_applied: boolean | null; vat_rate: number | null; created_at: string;
 }
-interface BookingRow { id: string; booking_number: string; shop_id: string | null; booking_date: string; total_amount: number; sales_rep_id?: string | null }
+interface BookingRow { id: string; booking_number: string; shop_id: string | null; booking_date: string; total_amount: number; sales_rep_id?: string | null; notes?: string | null }
 interface Line { product_id: string; name: string; code: string; quantity: number; price: number; discount: number; is_free: boolean; booked: number; disc_pct: boolean }
 
 const CANCELLERS: string[] = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER];
@@ -46,6 +46,7 @@ const Billing: React.FC = () => {
   const [vatRate, setVatRate] = useState('18');
   const [companyVat, setCompanyVat] = useState<{ enabled: boolean; rate: number }>({ enabled: false, rate: 18 });
   const [method, setMethod] = useState<'CASH' | 'CREDIT' | 'CHEQUE'>('CASH');
+  const [billNote, setBillNote] = useState('');
   const [billDiscount, setBillDiscount] = useState('');
   const [billDiscPct, setBillDiscPct] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -95,7 +96,7 @@ const Billing: React.FC = () => {
     if (!agencyId) return;
     const [st, bk] = await Promise.all([
       supabase.from('agency_stock').select('product_id, qty_on_hand, qty_reserved').eq('agency_id', agencyId),
-      supabase.from('bookings').select('id, booking_number, shop_id, booking_date, total_amount, sales_rep_id')
+      supabase.from('bookings').select('id, booking_number, shop_id, booking_date, total_amount, sales_rep_id, notes')
         .eq('agency_id', agencyId).is('invoice_id', null).neq('status', 'CANCELLED')
         .or('stock_status.is.null,stock_status.eq.RESERVED').order('created_at', { ascending: false }).limit(100),
     ]);
@@ -154,13 +155,13 @@ const Billing: React.FC = () => {
     openedFromLink.current = true;
     (async () => {
       const ag = params.get('agency'); if (ag) setAgencyId(ag);
-      const { data } = await supabase.from('bookings').select('id, booking_number, shop_id, booking_date, total_amount, sales_rep_id').eq('id', bid).maybeSingle();
+      const { data } = await supabase.from('bookings').select('id, booking_number, shop_id, booking_date, total_amount, sales_rep_id, notes').eq('id', bid).maybeSingle();
       setParams({}, { replace: true });
       if (data) { setView('NEW'); await pickBooking(data as BookingRow); }
     })();
   }, [agencies, params]); // eslint-disable-line
 
-  const resetNew = () => { setAttach(false); setAttachRep(''); setForceDirect(false); setBooking(null); setShop(null); setLines([]); setVat(false); setMethod('CASH'); setBillDiscount(''); setBillDiscPct(false); setAddProduct(''); setAddQty('1'); };
+  const resetNew = () => { setAttach(false); setAttachRep(''); setForceDirect(false); setBooking(null); setShop(null); setLines([]); setVat(false); setMethod('CASH'); setBillNote(''); setBillDiscount(''); setBillDiscPct(false); setAddProduct(''); setAddQty('1'); };
 
   const pickBooking = async (b: BookingRow) => {
     const { data, error } = await supabase.from('booking_items').select('*').eq('booking_id', b.id);
@@ -168,6 +169,7 @@ const Billing: React.FC = () => {
     const { data: sh } = await supabase.from('shops').select('*').eq('id', b.shop_id).maybeSingle();
     setShop(sh as PickerShop | null);
     setBooking(b);
+    setBillNote(b.notes || '');
     setAttach(!!b.sales_rep_id); setAttachRep(b.sales_rep_id || '');
     setLines(((data as any[]) || []).map(it => ({
       product_id: it.inventory_id, name: it.product_name, code: it.product_code || '',
@@ -208,7 +210,7 @@ const Billing: React.FC = () => {
     const { data, error } = await supabase.rpc('create_invoice', {
       p_agency_id: agencyId, p_shop_id: shop.id, p_booking_id: booking?.id || null,
       p_items: items.map(l => ({ product_id: l.product_id, quantity: l.quantity, price: l.price, discount: Math.round(lineDisc(l) * 100) / 100, is_free: l.is_free })),
-      p_vat_applied: vat, p_vat_rate: Number(vatRate) || 0, p_payment_method: method, p_discount: disc, p_notes: null,
+      p_vat_applied: vat, p_vat_rate: Number(vatRate) || 0, p_payment_method: method, p_discount: disc, p_notes: billNote.trim() || null,
     });
     setBusy(false);
     if (error) return setMsg({ type: 'err', text: error.message });
@@ -253,6 +255,7 @@ const Billing: React.FC = () => {
       items: (items || []).map((it: any) => ({ name: String(names[it.inventory_id] || 'Item'), qty: Number(it.quantity), price: Number(it.price), total: Number(it.total_amount), free: !!it.is_free })),
       subTotal: Number(b.total_amount), discount: Number(b.discount), tax: Number(b.tax), net: Number(b.net_amount),
       vatLabel: b.vat_applied ? `VAT ${b.vat_rate}%` : undefined,
+      note: b.notes || undefined,
     };
     renderBills([data], tpl.cfg, tpl.logo).save(`${b.invoice_no}.pdf`);
     await supabase.rpc('mark_printed', { p_kind: 'invoice', p_ids: [b.id] });
@@ -407,6 +410,7 @@ const Billing: React.FC = () => {
                 <button key={m} onClick={() => setMethod(m)} className={`h-11 rounded-xl text-sm font-semibold border ${method === m ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}`}>{m === 'CASH' ? 'Cash' : m === 'CREDIT' ? 'Credit' : 'Cheque'}</button>
               ))}
             </div>
+            <input className={field + ' w-full'} placeholder="Special note for this bill (printed small on the bill)" value={billNote} onChange={e => setBillNote(e.target.value)} />
             <div className="flex items-center gap-3">
               {companyVat.enabled ? <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={vat} onChange={e => setVat(e.target.checked)} /> Add VAT</label> : <span className="text-xs text-gray-400">VAT is off for this company</span>}
               {vat && <div className="flex items-center gap-1"><input type="number" value={vatRate} onChange={e => setVatRate(e.target.value)} className={field + ' w-20'} /><span className="text-sm">%</span></div>}

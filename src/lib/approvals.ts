@@ -26,7 +26,7 @@ export const usePendingApprovals = (): Approvals => {
     const role = user?.role;
     if (!role || role === UserRole.SALES_REP) { setA(none); return; }
     const [shops, special, returns, routes] = await Promise.all([
-      (role === UserRole.ADMIN || role === UserRole.SUPER_ADMIN) ? count('shops', 'activation_status') : Promise.resolve(0),
+      (role === UserRole.ADMIN || role === UserRole.SUPER_ADMIN) ? Promise.all([count('shops', 'activation_status'), count('shop_change_requests', 'status')]).then(([a, b]) => a + b) : Promise.resolve(0),
       SPECIAL.includes(role) ? count('bookings', 'approval_status') : Promise.resolve(0),
       RETURNS.includes(role) ? count('return_requests', 'status') : Promise.resolve(0),
       ROUTES.includes(role) ? count('route_date_requests', 'status') : Promise.resolve(0),
