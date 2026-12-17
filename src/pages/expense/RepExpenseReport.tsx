@@ -35,11 +35,12 @@ const RepExpenseReport: React.FC = () => {
       supabase.from('sfa_tours').select('id, tour_date, route_id, start_odometer, end_odometer, started_at').eq('sales_rep_id', rep.id).gte('tour_date', from).lte('tour_date', to).order('started_at'),
       supabase.from('duty_logs').select('duty_date, status, recorded_at, odometer').eq('sales_rep_id', rep.id).gte('duty_date', from).lte('duty_date', to).order('recorded_at'),
       supabase.from('routes').select('id, name'),
+      supabase.from('rep_itinerary').select('days').eq('sales_rep_id', rep.id).eq('month', month).maybeSingle(),
     ]);
     const bad = res.find(r => r.error);
     if (bad?.error) { setErr(bad.error.message); setD(null); return; }
     setErr('');
-    const [co, info, exp, lunch, tours, duty, routes] = res.map(r => r.data as any);
+    const [co, info, exp, lunch, tours, duty, routes, plan] = res.map(r => r.data as any);
     const rows = Array.from({ length: days }, (_, i) => {
       const date = `${month}-${String(i + 1).padStart(2, '0')}`;
       const t = tours.filter((x: any) => x.tour_date === date);
@@ -55,7 +56,7 @@ const RepExpenseReport: React.FC = () => {
       const lo = lunch.find((x: any) => x.exp_date === date);
       const lunchRs = lo ? num(lo.amount) : full ? num(co.lunch_rate) : 0;
       const names = t.map((x: any) => routes.find((r: any) => r.id === x.route_id)?.name).filter(Boolean);
-      const route = [...new Set(names)].join(', ') || (new Date(y, m - 1, i + 1).getDay() === 0 ? 'Sunday' : '');
+      const route = [...new Set(names)].join(', ') || plan?.days?.[i + 1]?.route || (new Date(y, m - 1, i + 1).getDay() === 0 ? 'Sunday' : '');
       const money = CATS.map(c => sum(c));
       return {
         date, items, first: t[0], last: t[t.length - 1], route, open, close, lunchRs,

@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard';
 import HRDashboard from './pages/hr/Dashboard';
 import TransportDashboard from './pages/transport/Dashboard';
 import ExpenseDashboard from './pages/expense/Dashboard';
+import RepItinerary from './pages/expense/RepItinerary';
 import RepExpenseReport from './pages/expense/RepExpenseReport';
 import InventoryDashboard from './pages/inventory/Dashboard';
 import OrdersDashboard from './pages/orders/Dashboard';
@@ -145,6 +146,7 @@ function App() {
           <Route path="transport"   element={<TransportDashboard />} />
           <Route path="hr/*"        element={<HRDashboard />} />
           <Route path="expense"     element={<ExpenseDashboard />} />
+          <Route path="rep-itinerary" element={<RepItinerary />} />
           <Route path="rep-expenses" element={<RepExpenseReport />} />
           <Route path="users/*"     element={<UsersDashboard />} />
           <Route path="agencies"    element={<AgencyManagement />} />
