@@ -1,5 +1,6 @@
 import React from 'react';
 import CompanyVatSettings from './CompanyVatSettings';
+import CompanyProfileSettings from './CompanyProfileSettings';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
@@ -23,6 +24,7 @@ const SettingsDashboard: React.FC = () => {
         </dl>
       </section>
 
+      {(u?.role === 'SUPER_ADMIN' || u?.role === 'ADMIN') && <CompanyProfileSettings companyId={u?.companyId} />}
       {(u?.role === 'SUPER_ADMIN' || u?.role === 'ADMIN') && <CompanyVatSettings companyId={u?.companyId} />}
 
       <section className="bg-white rounded-xl shadow-sm border p-5">
