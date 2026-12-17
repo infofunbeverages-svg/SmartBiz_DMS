@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 
-const empty = { name: '', address: '', phone: '', email: '', website: '', reg_no: '', logo_url: '' };
+const empty = { name: '', address: '', phone: '', email: '', website: '', reg_no: '', logo_url: '', lunch_rate: '', lunch_min_hours: '6' };
 const fields: [keyof typeof empty, string][] = [
   ['name', 'Company name'], ['address', 'Address'], ['phone', 'Phone'],
-  ['email', 'Email'], ['website', 'Website'], ['reg_no', 'Business reg. no'],
+  ['email', 'Email'], ['website', 'Website'], ['reg_no', 'Business reg. no'], ['lunch_rate', 'Lunch allowance per working day (Rs.)'], ['lunch_min_hours', 'Minimum duty hours to get lunch allowance'],
 ];
 
 /** Shrinks the picked image so it can be stored with the company row. */
@@ -32,7 +32,7 @@ const CompanyProfileSettings: React.FC<{ companyId?: string }> = ({ companyId })
 
   useEffect(() => {
     if (!companyId) return;
-    supabase.from('companies').select('name, address, phone, email, website, reg_no, logo_url').eq('id', companyId).single()
+    supabase.from('companies').select('name, address, phone, email, website, reg_no, logo_url, lunch_rate, lunch_min_hours').eq('id', companyId).single()
       .then(({ data, error }) => {
         if (error || !data) { setMsg('Error: ' + (error?.message || 'Company not found')); return; }
         const d = data as any;
@@ -52,7 +52,7 @@ const CompanyProfileSettings: React.FC<{ companyId?: string }> = ({ companyId })
   const save = async () => {
     if (!form.name.trim()) { setMsg('Error: Company name is required'); return; }
     setBusy(true); setMsg(null);
-    const { data, error } = await supabase.from('companies').update(form).eq('id', companyId).select('id');
+    const { data, error } = await supabase.from('companies').update({ ...form, lunch_rate: Number(form.lunch_rate) || 0, lunch_min_hours: Number(form.lunch_min_hours) || 0 }).eq('id', companyId).select('id');
     setBusy(false);
     setMsg(error ? 'Error: ' + error.message : data?.length ? 'Saved' : 'Error: You cannot edit this company');
   };
