@@ -6,7 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
 
-interface Agency { id: string; name: string }
+interface Agency { id: string; name: string; delivery_roles?: string[] }
 interface Row {
   id: string; booking_number: string; booking_date: string; total_amount: number; shop_id: string | null;
   sales_rep_id: string | null; printed_at: string | null; print_count: number; agency_id: string;
@@ -27,11 +27,12 @@ const Deliveries: React.FC = () => {
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<'ALL' | 'NOT_PRINTED' | 'PRINTED'>('ALL');
   const [repFilter, setRepFilter] = useState('');
+  const [date, setDate] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
-    supabase.from('agencies').select('id, name').order('name').then(({ data }) => {
+    supabase.from('agencies').select('id, name, delivery_roles').order('name').then(({ data }) => {
       setAgencies((data as Agency[]) || []);
       if (!agencyId && data?.length) setAgencyId(user?.agencyId || data[0].id);
     });
@@ -42,6 +43,7 @@ const Deliveries: React.FC = () => {
     const { data, error } = await supabase.from('bookings')
       .select('id, booking_number, booking_date, total_amount, shop_id, sales_rep_id, printed_at, print_count, agency_id, approval_status')
       .eq('agency_id', agencyId).is('invoice_id', null).neq('status', 'CANCELLED')
+      .match(date ? { booking_date: date } : {})
       .or('stock_status.is.null,stock_status.eq.RESERVED').order('created_at', { ascending: false }).limit(300);
     if (error) return setMsg({ type: 'err', text: error.message });
     const list = (data as Row[]) || [];
@@ -54,8 +56,28 @@ const Deliveries: React.FC = () => {
     ]);
     setShops(Object.fromEntries((sh.data || []).map((s: any) => [s.id, s])));
     setReps(Object.fromEntries((rp.data || []).map((r: any) => [r.id, r.full_name])));
-  }, [agencyId]);
+  }, [agencyId, date]);
   useEffect(() => { load(); }, [load]);
+
+  const agency = agencies.find(a => a.id === agencyId);
+  const role = user?.role as string | undefined;
+  const allowed = !role || role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'SALES_ADMIN' || (agency?.delivery_roles || ['AGENCY_OWNER', 'AGENCY_CLERK']).includes(role);
+  const ROLE_LABELS: [string, string][] = [['AGENCY_OWNER', 'Agency owner'], ['AGENCY_CLERK', 'Clerk'], ['SALES_REP', 'Rep']];
+  const setRoles = async (r: string, on: boolean) => {
+    const cur = agency?.delivery_roles || ['AGENCY_OWNER', 'AGENCY_CLERK'];
+    const next = on ? [...new Set([...cur, r])] : cur.filter(x => x !== r);
+    const { data, error } = await supabase.from('agencies').update({ delivery_roles: next }).eq('id', agencyId).select('id');
+    if (error || !data?.length) return setMsg({ type: 'err', text: error?.message || 'Not saved: no permission' });
+    setAgencies(list => list.map(a => a.id === agencyId ? { ...a, delivery_roles: next } : a));
+  };
+  const cancelOrder = async (r: Row) => {
+    const reason = window.prompt(`Cancel ${r.booking_number}. Reason:`);
+    if (!reason || !reason.trim()) return;
+    const { error } = await supabase.rpc('cancel_booking_office', { p_id: r.id, p_reason: reason });
+    if (error) return setMsg({ type: 'err', text: error.message });
+    setMsg({ type: 'ok', text: `${r.booking_number} cancelled` });
+    await load();
+  };
 
   const view = useMemo(() => rows.filter(r =>
     (filter === 'ALL' || (filter === 'PRINTED' ? !!r.printed_at : !r.printed_at)) && (!repFilter || r.sales_rep_id === repFilter)), [rows, filter, repFilter]);
@@ -109,6 +131,17 @@ const Deliveries: React.FC = () => {
         <p className="text-sm text-slate-500">{t('Tick the booked orders, print all delivery bills at once, then bill after delivery.')}</p>
       </div>
 
+      {!allowed && <div className="rounded-xl px-4 py-3 text-sm bg-red-50 text-red-700 border border-red-200">Your role is not allowed to deliver and bill for this agency. Ask the Super Admin.</div>}
+      {role === 'SUPER_ADMIN' && agency && (
+        <div className="card p-3 text-sm flex flex-wrap gap-4 items-center">
+          <span className="font-semibold">Who can deliver and bill ({agency.name}):</span>
+          {ROLE_LABELS.map(([r, l]) => (
+            <label key={r} className="flex items-center gap-1">
+              <input type="checkbox" checked={(agency.delivery_roles || ['AGENCY_OWNER', 'AGENCY_CLERK']).includes(r)} onChange={e => setRoles(r, e.target.checked)} /> {l}
+            </label>
+          ))}
+        </div>
+      )}
       {msg && (
         <div className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
           {msg.type === 'ok' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />} {msg.text}
@@ -116,12 +149,13 @@ const Deliveries: React.FC = () => {
       )}
 
       <div className="card p-4 space-y-3">
-        <div className="grid sm:grid-cols-3 gap-2">
+        <div className="grid sm:grid-cols-4 gap-2">
           {!user?.agencyId && (
             <select value={agencyId} onChange={e => setAgencyId(e.target.value)} className={field}>
               {agencies.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           )}
+          <input type="date" value={date} onChange={e => setDate(e.target.value)} className={field} title="Order date" />
           <select value={repFilter} onChange={e => setRepFilter(e.target.value)} className={field}>
             <option value="">{t('All reps')}</option>
             {repList.map(id => <option key={id} value={id}>{reps[id] || id}</option>)}
@@ -161,7 +195,8 @@ const Deliveries: React.FC = () => {
                 </span>
                 {locked && <span className="inline-block mt-1 ml-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">{awaiting ? t('Special order: waiting approval') : t('Shop not activated yet')}</span>}
               </div>
-              <button disabled={locked} onClick={() => navigate(`/billing?booking=${r.id}&agency=${r.agency_id}`)} className="h-10 px-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center gap-1 shrink-0 disabled:opacity-40">
+              <button disabled={!allowed} onClick={() => cancelOrder(r)} className="h-10 px-3 rounded-xl border border-red-300 text-red-700 text-sm font-semibold shrink-0 disabled:opacity-40">Cancel</button>
+              <button disabled={locked || !allowed} onClick={() => navigate(`/billing?booking=${r.id}&agency=${r.agency_id}`)} className="h-10 px-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center gap-1 shrink-0 disabled:opacity-40">
                 <ReceiptText size={16} /> {t('Deliver & bill')}
               </button>
             </div>
