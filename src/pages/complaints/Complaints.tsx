@@ -53,6 +53,10 @@ const Complaints: React.FC = () => {
   const [media, setMedia] = useState<{ kind: string; url: string }[]>([]);
   const [newStatus, setNewStatus] = useState('');
   const [note, setNote] = useState('');
+  const [resAction, setResAction] = useState('');
+  const [openReturns, setOpenReturns] = useState(0);
+  const [coNote, setCoNote] = useState('');
+  const isCompany = !!user && ['ADMIN', 'SUPER_ADMIN'].includes(String(user.role));
 
   // form
   const [shop, setShop] = useState<PickerShop | null>(null);
@@ -91,7 +95,7 @@ const Complaints: React.FC = () => {
   const resetForm = () => { setShop(null); setDate(today()); setType(''); setProductId(''); setQty(''); setBatch(''); setAction(''); setReason(''); setDesc(''); setImages(Array(MAX_IMAGES).fill(null)); setVideo(null); };
 
   const openDetail = async (c: Complaint) => {
-    setDetail(c); setNewStatus(c.status); setNote(c.resolution_note || ''); setMedia([]);
+    setDetail(c); setNewStatus(c.status); setNote(c.resolution_note || ''); setResAction((c as any).resolution_action || ''); setCoNote(''); setMedia([]);
     const { data } = await supabase.from('complaint_media').select('*').eq('complaint_id', c.id);
     const list = (data as Media[]) || [];
     if (!list.length) return;
@@ -138,12 +142,25 @@ const Complaints: React.FC = () => {
 
   const saveStatus = async () => {
     if (!detail) return;
-    const { error } = await supabase.rpc('update_complaint_status', { p_id: detail.id, p_status: newStatus, p_note: note.trim() || null });
+    const { error } = await supabase.rpc('resolve_complaint', { p_id: detail.id, p_status: newStatus, p_action: resAction || null, p_note: note.trim() || null });
     if (error) return setMsg({ type: 'err', text: error.message });
     setMsg({ type: 'ok', text: 'Complaint updated' }); setDetail(null); load();
   };
 
+  const decide = async (approve: boolean) => {
+    if (!detail) return;
+    const { error } = await supabase.rpc('company_decide_complaint', { p_id: detail.id, p_approve: approve, p_note: coNote.trim() || null });
+    if (error) return setMsg({ type: 'err', text: error.message });
+    setMsg({ type: 'ok', text: approve ? 'Approved by the company' : 'Rejected by the company' }); setDetail(null); load();
+  };
+  useEffect(() => {
+    supabase.from('complaint_return_tasks').select('id', { count: 'exact', head: true }).eq('status', 'OPEN').then(({ count }) => setOpenReturns(count || 0));
+  }, [rows]);
+
   const field = 'w-full h-11 rounded-xl border border-slate-200 px-3 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500';
+  const ReturnsBanner = openReturns > 0 && (
+    <div className="rounded-xl px-4 py-3 text-sm bg-amber-50 text-amber-800 border border-amber-200">{openReturns} return(s) are waiting to be collected from shops by reps.</div>
+  );
   const Banner = msg && (
     <div className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
       {msg.type === 'ok' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />} {msg.text}
@@ -159,6 +176,7 @@ const Complaints: React.FC = () => {
         {tab === 'LIST' && <button onClick={() => { resetForm(); setMsg(null); setTab('NEW'); }} className="h-11 px-5 rounded-xl bg-slate-900 text-white font-semibold flex items-center gap-2"><Plus size={18} /> New complaint</button>}
       </div>
       {Banner}
+      {ReturnsBanner}
 
       {tab === 'LIST' && (
         <>
@@ -257,11 +275,35 @@ const Complaints: React.FC = () => {
                   : <a key={i} href={m.url} target="_blank" rel="noreferrer"><img src={m.url} alt="" className="aspect-square w-full object-cover rounded-xl border" /></a>)}
               </div>
             ) : <div className="text-xs text-slate-400 flex items-center gap-1"><ImageIcon size={14} /> Loading attachments…</div>}
+            {(detail as any).resolution_action && (
+              <div className="rounded-xl bg-slate-50 p-3 text-sm">
+                Goods: <b>{({ RETURN: 'Take back', DISPOSE: 'Dispose', CREDIT_NOTE: 'Credit note' } as Record<string, string>)[(detail as any).resolution_action] || (detail as any).resolution_action}</b>
+                {(detail as any).company_status && (detail as any).company_status !== 'NA' && <> · Company: <b>{(detail as any).company_status}</b></>}
+              </div>
+            )}
+            {isCompany && (detail as any).company_status === 'PENDING' && (
+              <div className="space-y-2 border-t pt-3">
+                <p className="text-sm font-semibold">The agency resolved this. The company must approve.</p>
+                <input value={coNote} onChange={e => setCoNote(e.target.value)} placeholder="Note (optional)" className={field} />
+                <div className="flex gap-2">
+                  <button onClick={() => decide(true)} className="flex-1 h-11 rounded-xl bg-emerald-600 text-white font-semibold">Approve</button>
+                  <button onClick={() => decide(false)} className="flex-1 h-11 rounded-xl bg-red-600 text-white font-semibold">Reject</button>
+                </div>
+              </div>
+            )}
             {detail.resolution_note && !isManager && <div className="rounded-xl bg-slate-50 p-3 text-sm">Response: {detail.resolution_note}</div>}
             {isManager && (
               <div className="space-y-2 border-t pt-3">
                 <select value={newStatus} onChange={e => setNewStatus(e.target.value)} className={field}>{STATUSES.map(s => <option key={s}>{s}</option>)}</select>
-                <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} placeholder="Resolution note" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                {newStatus === 'RESOLVED' && (
+                  <select value={resAction} onChange={e => setResAction(e.target.value)} className={field}>
+                    <option value="">What happens to the goods?</option>
+                    <option value="RETURN">Take back (rep collects from the shop)</option>
+                    <option value="DISPOSE">Dispose at the shop</option>
+                    <option value="CREDIT_NOTE">Credit note only</option>
+                  </select>
+                )}
+                <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} placeholder={newStatus === 'RESOLVED' && (resAction === 'RETURN' || resAction === 'DISPOSE') ? 'Reason (required)' : 'Resolution note'} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
                 <button onClick={saveStatus} className="w-full h-11 rounded-xl bg-slate-900 text-white font-semibold">Save</button>
               </div>
             )}
