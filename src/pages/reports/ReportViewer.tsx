@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Download, AlertCircle, Printer, FileSpreadsheet } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { UserRole } from '../../types/user';
@@ -73,6 +74,23 @@ const ReportViewer: React.FC = () => {
     const a = document.createElement('a'); a.href = url; a.download = `${def!.key}-${fmt(new Date())}.csv`; a.click(); URL.revokeObjectURL(url);
   };
 
+  const tableData = () => [cols.map(c => c.label), ...rows.map(r => cols.map(c => (c.type === 'money' || c.type === 'int' ? (r[c.key] ?? '') : cell(r[c.key], c.type))))];
+  const excel = () => {
+    const ws = XLSX.utils.aoa_to_sheet([[def!.title], [`${from} to ${to}`], [], ...tableData()]);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Report');
+    XLSX.writeFile(wb, `${def!.key}-${fmt(new Date())}.xlsx`);
+  };
+  const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const printPdf = () => {
+    const w = window.open('', '_blank');
+    if (!w) { setErr('Allow pop-ups to print'); return; }
+    const [head, ...body] = tableData();
+    w.document.write(`<style>@page{size:A4 landscape;margin:10mm}body{font:11px Arial}table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:2px 5px;text-align:left}</style>
+      <h2>${esc(def!.title)}</h2><p>${esc(from)} to ${esc(to)} · ${rows.length} rows</p>
+      <table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${body.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`);
+    w.document.close(); w.focus(); w.print();
+  };
+
   if (!def) return <div className="p-6"><Link to="/reports" className="text-sky-700 font-semibold">← Reports</Link><p className="mt-4 text-slate-500">Report not found.</p></div>;
   const preset = (a: string, b: string) => () => { setFrom(a); setTo(b); };
 
@@ -116,7 +134,13 @@ const ReportViewer: React.FC = () => {
       <div className="card p-3">
         <div className="flex items-center justify-between mb-2">
           <div className="text-sm text-slate-500">{loading ? 'Loading…' : `${rows.length} row${rows.length === 1 ? '' : 's'}`}</div>
-          {rows.length > 0 && <button onClick={csv} className="text-sm font-semibold text-sky-700 flex items-center gap-1"><Download size={14} /> CSV</button>}
+          {rows.length > 0 && (
+            <div className="flex gap-4">
+              <button onClick={excel} className="text-sm font-semibold text-emerald-700 flex items-center gap-1"><FileSpreadsheet size={14} /> Excel</button>
+              <button onClick={csv} className="text-sm font-semibold text-sky-700 flex items-center gap-1"><Download size={14} /> CSV</button>
+              <button onClick={printPdf} className="text-sm font-semibold text-slate-700 flex items-center gap-1"><Printer size={14} /> Print / PDF</button>
+            </div>
+          )}
         </div>
         {rows.length === 0 && !loading ? <p className="text-sm text-slate-500 py-4">No data for this selection.</p> : (
           <div className="overflow-x-auto">
