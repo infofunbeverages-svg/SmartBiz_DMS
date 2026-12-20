@@ -30,6 +30,7 @@ const mapProfileToUser = (
   active:           String(profile.status ?? 'ACTIVE').toUpperCase() !== 'INACTIVE',
   managedAgencies:  (profile.managed_agencies as string[]) || undefined,
   territoryId:      (profile.territory_id as string) || undefined,
+  divisionCanEdit:  profile.division_can_edit === true,
   createdAt:        authUser.created_at,
   updatedAt:        new Date().toISOString(),
 });

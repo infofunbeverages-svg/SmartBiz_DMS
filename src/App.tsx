@@ -29,6 +29,7 @@ import Grn from './pages/inventory/Grn';
 import AppDevices from './pages/admin/AppDevices';
 import DutyReview from './pages/duty/DutyReview';
 import DutyQr from './pages/duty/DutyQr';
+import Divisions from './pages/admin/Divisions';
 import LoadingSheet from './pages/transport/LoadingSheet';
 import ProductUnits from './pages/admin/ProductUnits';
 import VehicleLoads from './pages/transport/VehicleLoads';
@@ -159,6 +160,7 @@ function App() {
           <Route path="duty-review"    element={<DutyReview />} />
           <Route path="product-units"  element={<ProductUnits />} />
           <Route path="loading-sheet"  element={<LoadingSheet />} />
+          <Route path="divisions"      element={<Divisions />} />
           <Route path="duty-qr"        element={<DutyQr />} />
           <Route path="app-devices"    element={<AppDevices />} />
           <Route path="vehicle-loads"  element={<VehicleLoads />} />

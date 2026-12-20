@@ -75,7 +75,7 @@ export function isSuperAdmin(user: User | null): boolean {
 
 /** Data edit karanna puluwanda */
 export function canEdit(user: User | null): boolean {
-  return hasRole(user, EDIT_ROLES);
+  return hasRole(user, EDIT_ROLES) || user?.divisionCanEdit === true;
 }
 
 /** Agency data balanna puluwanda (own scope) */

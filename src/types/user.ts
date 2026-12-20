@@ -25,6 +25,7 @@ export interface User {
   active?: boolean;           // false when an admin deactivated the account
   managedAgencies?: string[]; // Area Sales Manager walata
   territoryId?: string;
+  divisionCanEdit?: boolean;  // edit rights given to the user's division
   createdAt: string;
   updatedAt: string;
 }

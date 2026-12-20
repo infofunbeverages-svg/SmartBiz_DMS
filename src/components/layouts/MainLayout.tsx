@@ -100,6 +100,7 @@ const MainLayout: React.FC = () => {
         { to: '/duty-review', icon: <ClipboardList size={20} />, label: 'Duty Review', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/product-units', icon: <Receipt size={20} />, label: 'Product Units', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
         { to: '/loading-sheet', icon: <Truck size={20} />, label: 'Loading Sheet', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK] },
+        { to: '/divisions', icon: <Users size={20} />, label: 'Divisions', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
         { to: '/duty-qr', icon: <Smartphone size={20} />, label: 'Duty QR', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/app-devices', icon: <Smartphone size={20} />, label: 'App Devices',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
@@ -205,7 +206,7 @@ const MainLayout: React.FC = () => {
     ['Rep', ['/duty', '/duty-review', '/duty-qr', '/visits', '/rep-itinerary', '/rep-expenses', '/sfa/route-request', '/leave']],
     ['Agency', ['/agencies', '/admin/agencies', '/app-devices', '/users']],
     ['Financial', ['/accounts', '/finance', '/collections', '/profit-loss', '/expense']],
-    ['Administration', ['/hr', '/survey-questions', '/reports', '/settings']],
+    ['Administration', ['/divisions', '/hr', '/survey-questions', '/reports', '/settings']],
   ];
   const allItems = [...superGroups, ...navGroups].flatMap(g => g.items);
   const used = new Set<string>();
@@ -333,7 +334,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 44 · Dec 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 45 · Dec 2026')}</span></p>
           </div>
         </footer>
       </div>
