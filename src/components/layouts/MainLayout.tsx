@@ -70,7 +70,7 @@ const MainLayout: React.FC = () => {
         { to: '/sales',      icon: <TrendingUp size={20} />,      label: 'Sales',     roles: ALL_ROLES },
         { to: '/inventory',  icon: <Package size={20} />,         label: 'Inventory',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN] },
-        { to: '/orders',     icon: <ShoppingCart size={20} />,    label: 'Company Orders',
+        { to: '/orders',     icon: <ShoppingCart size={20} />,    label: 'Orders',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER, UserRole.SALES_ADMIN, UserRole.AREA_SALES_MANAGER, UserRole.REGIONAL_MANAGER, UserRole.SALES_REP] },
       ],
     },
@@ -99,7 +99,6 @@ const MainLayout: React.FC = () => {
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER] },
         { to: '/duty-review', icon: <ClipboardList size={20} />, label: 'Duty Review', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/product-units', icon: <Receipt size={20} />, label: 'Product Units', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
-        { to: '/loading-sheet', icon: <Truck size={20} />, label: 'Loading Sheet', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK] },
         { to: '/duty-qr', icon: <Smartphone size={20} />, label: 'Duty QR', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/app-devices', icon: <Smartphone size={20} />, label: 'App Devices',
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
@@ -197,25 +196,8 @@ const MainLayout: React.FC = () => {
     ],
   }];
   const isSuper = user?.role === UserRole.SUPER_ADMIN;
-  // Menu is grouped by purpose: Inventory, Sales, Rep, Agency, Financial, Administration
-  const GROUPING: [string, string[]][] = [
-    ['General', ['/dashboard']],
-    ['Inventory', ['/inventory', '/admin/master-inventory', '/product-units', '/grn', '/agency-stock', '/vehicle-loads', '/loading-sheet', '/assets']],
-    ['Sales', ['/sales', '/sales-reports', '/targets', '/sfa', '/orders', '/bookings', '/special-orders', '/billing', '/deliveries', '/returns', '/return-requests', '/complaints', '/shops', '/shop-approvals', '/shop-qr', '/routes', '/route-plans', '/transport']],
-    ['Rep', ['/duty', '/duty-review', '/duty-qr', '/visits', '/rep-itinerary', '/rep-expenses', '/sfa/route-request', '/leave']],
-    ['Agency', ['/agencies', '/admin/agencies', '/app-devices', '/users']],
-    ['Financial', ['/accounts', '/finance', '/collections', '/profit-loss', '/expense']],
-    ['Administration', ['/hr', '/survey-questions', '/reports', '/settings']],
-  ];
-  const allItems = [...superGroups, ...navGroups].flatMap(g => g.items);
-  const used = new Set<string>();
-  const grouped: NavGroup[] = GROUPING.map(([label, paths]) => ({
-    label,
-    items: paths.map(p => allItems.find(i => i.to === p)).filter((i): i is NavGroup['items'][number] => !!i && !used.has(i.to)).map(i => { used.add(i.to); return i; }),
-  })).filter(g => g.items.length);
-  const leftover = allItems.filter(i => !used.has(i.to));
-  if (leftover.length) grouped.unshift({ label: 'Super Admin', items: leftover });
-  const visibleGroups = user?.role === UserRole.SALES_REP ? repGroups : grouped;
+  const visibleGroups = isSuper ? [...superGroups, ...navGroups]
+    : user?.role === UserRole.SALES_REP ? repGroups : navGroups;
 
   const handleLogout = () => { logout(); navigate('/login'); };
 
@@ -333,7 +315,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 44 · Dec 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 40 · Dec 2026')}</span></p>
           </div>
         </footer>
       </div>

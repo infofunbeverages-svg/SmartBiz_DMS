@@ -12,10 +12,6 @@ interface Row {
   sales_rep_id: string | null; printed_at: string | null; print_count: number; agency_id: string;
 }
 
-type BLine = { pid: string; name: string; qty: number; max: number; price: number; discount: number; free: boolean };
-type BEntry = { id: string; number: string; shopId: string; shopName: string; repId: string | null; method: 'CASH' | 'CREDIT' | 'CHEQUE'; lines: BLine[] };
-const METHODS: BEntry['method'][] = ['CASH', 'CREDIT', 'CHEQUE'];
-
 const money = (n: number) => `Rs. ${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
 /** Owner / Clerk: tick many booked orders -> print all delivery bills in one go -> deliver & make the actual bill. */
@@ -32,9 +28,6 @@ const Deliveries: React.FC = () => {
   const [filter, setFilter] = useState<'ALL' | 'NOT_PRINTED' | 'PRINTED'>('ALL');
   const [repFilter, setRepFilter] = useState('');
   const [date, setDate] = useState('');
-  const [bulk, setBulk] = useState<BEntry[] | null>(null);
-  const [vatCfg, setVatCfg] = useState({ on: false, rate: 18 });
-  const [summary, setSummary] = useState<{ ok: number; fail: string[]; totals: Record<string, { n: number; sum: number }> } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -77,50 +70,6 @@ const Deliveries: React.FC = () => {
     if (error || !data?.length) return setMsg({ type: 'err', text: error?.message || 'Not saved: no permission' });
     setAgencies(list => list.map(a => a.id === agencyId ? { ...a, delivery_roles: next } : a));
   };
-  const lineNet = (l: BLine) => l.free || !l.max ? 0 : Math.max(l.qty * l.price - l.discount * (l.qty / l.max), 0);
-  const entryNet = (e: BEntry) => {
-    const taxable = e.lines.reduce((a, l) => a + lineNet(l), 0);
-    return taxable + (vatCfg.on ? Math.round(taxable * vatCfg.rate) / 100 : 0);
-  };
-
-  const openBulk = async () => {
-    const chosen = view.filter(r => sel.has(r.id)).filter(b => { if ((b as any).approval_status === 'PENDING') return false; const x = b.shop_id ? shops[b.shop_id] : null; return !x || !x.activation_status || x.activation_status === 'ACTIVE'; });
-    if (!chosen.length) return setMsg({ type: 'err', text: t('Select at least one order') });
-    setBusy(true); setMsg(null);
-    const [it, ag] = await Promise.all([
-      supabase.from('booking_items').select('booking_id, inventory_id, product_name, quantity, unit_price, discount, is_free').in('booking_id', chosen.map(c => c.id)),
-      supabase.from('agencies').select('company_id').eq('id', agencyId).single(),
-    ]);
-    if (it.error) { setBusy(false); return setMsg({ type: 'err', text: it.error.message }); }
-    const cid = (ag.data as any)?.company_id;
-    if (cid) { const { data: c } = await supabase.from('companies').select('vat_enabled, vat_rate').eq('id', cid).single(); setVatCfg({ on: !!(c as any)?.vat_enabled, rate: Number((c as any)?.vat_rate ?? 18) }); }
-    setBulk(chosen.map(b => ({
-      id: b.id, number: b.booking_number, shopId: b.shop_id || '', shopName: (b.shop_id && shops[b.shop_id]?.name) || '-', repId: b.sales_rep_id, method: 'CASH' as const,
-      lines: (it.data || []).filter((x: any) => x.booking_id === b.id).map((x: any) => ({ pid: x.inventory_id, name: x.product_name, qty: Number(x.quantity), max: Number(x.quantity), price: Number(x.unit_price), discount: Number(x.discount || 0), free: !!x.is_free })),
-    })));
-    setSummary(null); setBusy(false);
-  };
-
-  const runBulk = async () => {
-    if (!bulk) return;
-    setBusy(true);
-    const fail: string[] = []; const totals: Record<string, { n: number; sum: number }> = {}; let ok = 0;
-    for (const e of bulk) {
-      const items = e.lines.filter(l => l.qty > 0);
-      if (!items.length || !e.shopId) { fail.push(`${e.number}: nothing to bill`); continue; }
-      const { data, error } = await supabase.rpc('create_invoice', {
-        p_agency_id: agencyId, p_shop_id: e.shopId, p_booking_id: e.id,
-        p_items: items.map(l => ({ product_id: l.pid, quantity: l.qty, price: l.price, discount: Math.round(l.discount * (l.qty / (l.max || 1)) * 100) / 100, is_free: l.free })),
-        p_vat_applied: vatCfg.on, p_vat_rate: vatCfg.rate, p_payment_method: e.method, p_discount: 0, p_notes: null,
-      });
-      if (error) { fail.push(`${e.number}: ${error.message}`); continue; }
-      if (data && e.repId) await supabase.rpc('set_invoice_attribution', { p_invoice_id: data, p_rep_id: e.repId });
-      ok++; const net = entryNet(e); totals[e.method] = { n: (totals[e.method]?.n || 0) + 1, sum: (totals[e.method]?.sum || 0) + net };
-    }
-    setSummary({ ok, fail, totals }); setBulk(null); setBusy(false);
-    await load();
-  };
-
   const cancelOrder = async (r: Row) => {
     const reason = window.prompt(`Cancel ${r.booking_number}. Reason:`);
     if (!reason || !reason.trim()) return;
@@ -193,44 +142,6 @@ const Deliveries: React.FC = () => {
           ))}
         </div>
       )}
-      {summary && (
-        <div className="rounded-xl px-4 py-3 text-sm bg-emerald-50 border border-emerald-200 space-y-1">
-          <p className="font-semibold">{summary.ok} actual bill(s) made.</p>
-          {Object.entries(summary.totals).map(([m, v]) => <p key={m}>{m}: {v.n} bill(s), {money(v.sum)}</p>)}
-          {summary.fail.map(f => <p key={f} className="text-red-700">{f}</p>)}
-        </div>
-      )}
-      {bulk && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center overflow-y-auto p-4">
-          <div className="bg-white rounded-2xl w-full max-w-3xl p-4 space-y-3">
-            <h2 className="text-lg font-bold">Make actual bills</h2>
-            <p className="text-sm text-slate-500">Lower the quantity of anything that was not delivered. Pick cash, credit or cheque for each bill.</p>
-            {bulk.map((e, bi) => (
-              <div key={e.id} className="border rounded-xl p-3 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <b className="flex-1">{e.shopName} <span className="text-xs font-normal text-slate-500">{e.number}</span></b>
-                  <select className="border rounded p-1" value={e.method} onChange={ev => setBulk(bulk.map((x, k) => k === bi ? { ...x, method: ev.target.value as BEntry['method'] } : x))}>
-                    {METHODS.map(m => <option key={m}>{m}</option>)}
-                  </select>
-                  <span className="font-semibold">{money(entryNet(e))}</span>
-                </div>
-                {e.lines.map((l, li) => (
-                  <div key={li} className="flex items-center gap-2 text-sm">
-                    <span className="flex-1">{l.name}{l.free ? ' (free)' : ''}</span>
-                    <input type="number" min={0} max={l.max} className="border rounded p-1 w-20" value={l.qty}
-                      onChange={ev => setBulk(bulk.map((x, k) => k === bi ? { ...x, lines: x.lines.map((y, j) => j === li ? { ...y, qty: Math.min(Math.max(Number(ev.target.value) || 0, 0), l.max) } : y) } : x))} />
-                    <span className="text-slate-500 w-16 text-right">of {l.max}</span>
-                  </div>
-                ))}
-              </div>
-            ))}
-            <div className="flex justify-end gap-2">
-              <button className="px-4 py-2 rounded-xl border" disabled={busy} onClick={() => setBulk(null)}>Back</button>
-              <button className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold disabled:opacity-50" disabled={busy} onClick={runBulk}>{busy ? 'Please wait…' : `Make ${bulk.length} bill(s)`}</button>
-            </div>
-          </div>
-        </div>
-      )}
       {msg && (
         <div className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
           {msg.type === 'ok' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />} {msg.text}
@@ -260,8 +171,7 @@ const Deliveries: React.FC = () => {
             {allSelected ? <CheckSquare size={16} /> : <Square size={16} />} {t('Select all')}
           </button>
           <button onClick={selectUnprinted} className="h-10 px-3 rounded-xl border border-slate-300 text-sm font-semibold">{t('Select not printed')}</button>
-          <button disabled={busy || sel.size === 0 || !allowed} onClick={openBulk} className="h-10 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold disabled:opacity-50 ml-auto">Make actual bills ({sel.size})</button>
-          <button disabled={busy || sel.size === 0} onClick={printSelected} className="h-10 px-4 rounded-xl bg-slate-900 text-white text-sm font-semibold flex items-center gap-2 disabled:opacity-50">
+          <button disabled={busy || sel.size === 0} onClick={printSelected} className="h-10 px-4 rounded-xl bg-slate-900 text-white text-sm font-semibold flex items-center gap-2 disabled:opacity-50 ml-auto">
             <Printer size={16} /> {busy ? t('Please wait…') : t('Print selected ({n})', { n: sel.size })}
           </button>
         </div>
