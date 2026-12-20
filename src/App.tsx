@@ -10,7 +10,6 @@ import ExpenseDashboard from './pages/expense/Dashboard';
 import RepItinerary from './pages/expense/RepItinerary';
 import RepExpenseReport from './pages/expense/RepExpenseReport';
 import InventoryDashboard from './pages/inventory/Dashboard';
-import OrdersDashboard from './pages/orders/Dashboard';
 import ShopsDashboard from './pages/shops/Dashboard';
 import RoutesDashboard from './pages/routes/Dashboard';
 import UsersDashboard from './pages/users/Dashboard';
@@ -30,6 +29,7 @@ import AppDevices from './pages/admin/AppDevices';
 import DutyReview from './pages/duty/DutyReview';
 import DutyQr from './pages/duty/DutyQr';
 import Divisions from './pages/admin/Divisions';
+import CompanyOrders from './pages/orders/CompanyOrders';
 import LoadingSheet from './pages/transport/LoadingSheet';
 import ProductUnits from './pages/admin/ProductUnits';
 import VehicleLoads from './pages/transport/VehicleLoads';
@@ -144,7 +144,7 @@ function App() {
           <Route path="sales/*"     element={<SalesDashboard />} />
           <Route path="van/*"       element={<VanDashboard />} />
           <Route path="inventory"   element={<InventoryDashboard />} />
-          <Route path="orders/*"    element={<OrdersDashboard />} />
+          <Route path="orders"       element={<CompanyOrders />} />
           <Route path="agencies/*"  element={<Navigate to="/admin/agencies" replace />} />
           <Route path="shops/*"     element={<ShopsDashboard />} />
           <Route path="routes/*"    element={<RoutesDashboard />} />

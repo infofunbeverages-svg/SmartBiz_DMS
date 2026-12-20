@@ -28,15 +28,17 @@ const CompanyProfileSettings: React.FC<{ companyId?: string }> = ({ companyId })
   const [form, setForm] = useState(empty);
   const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [hasInv, setHasInv] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!companyId) return;
-    supabase.from('companies').select('name, address, phone, email, website, reg_no, logo_url, lunch_rate, lunch_min_hours').eq('id', companyId).single()
+    supabase.from('companies').select('name, address, phone, email, website, reg_no, logo_url, lunch_rate, lunch_min_hours, has_inventory').eq('id', companyId).single()
       .then(({ data, error }) => {
         if (error || !data) { setMsg('Error: ' + (error?.message || 'Company not found')); return; }
         const d = data as any;
         setForm(Object.fromEntries(Object.keys(empty).map(k => [k, d[k] || ''])) as typeof empty);
+        setHasInv(d.has_inventory === true);
         setLoaded(true);
       });
   }, [companyId]);
@@ -52,7 +54,7 @@ const CompanyProfileSettings: React.FC<{ companyId?: string }> = ({ companyId })
   const save = async () => {
     if (!form.name.trim()) { setMsg('Error: Company name is required'); return; }
     setBusy(true); setMsg(null);
-    const { data, error } = await supabase.from('companies').update({ ...form, lunch_rate: Number(form.lunch_rate) || 0, lunch_min_hours: Number(form.lunch_min_hours) || 0 }).eq('id', companyId).select('id');
+    const { data, error } = await supabase.from('companies').update({ ...form, lunch_rate: Number(form.lunch_rate) || 0, lunch_min_hours: Number(form.lunch_min_hours) || 0, has_inventory: hasInv }).eq('id', companyId).select('id');
     setBusy(false);
     setMsg(error ? 'Error: ' + error.message : data?.length ? 'Saved' : 'Error: You cannot edit this company');
   };
@@ -66,6 +68,10 @@ const CompanyProfileSettings: React.FC<{ companyId?: string }> = ({ companyId })
           <input className="w-full p-2 border rounded" value={form[k]} onChange={e => setForm({ ...form, [k]: e.target.value })} />
         </div>
       ))}
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={hasInv} onChange={e => setHasInv(e.target.checked)} />
+        The main company keeps its own stock (agencies can order from the company)
+      </label>
       <div>
         <label className="text-xs text-gray-600">Logo</label>
         {form.logo_url && <img src={form.logo_url} alt="Company logo" className="h-16 my-1 object-contain" />}
