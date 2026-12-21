@@ -13,12 +13,12 @@ const DutyQr: React.FC = () => {
   const [err, setErr] = useState('');
 
   const load = async () => {
-    const { data, error } = await supabase.from('agencies').select('id, name, qr_token, duty_verify').order('name');
+    const { data, error } = await supabase.from('agencies').select('id, name, qr_token, duty_verify, tour_start_qr').order('name');
     if (error) setErr(error.message); else { setErr(''); setAgencies(data || []); }
   };
   useEffect(() => { load(); }, []);
 
-  const save = async (id: string, patch: Record<string, string>) => {
+  const save = async (id: string, patch: Record<string, string | boolean>) => {
     const { data, error } = await supabase.from('agencies').update(patch).eq('id', id).select('id');
     if (error || !data?.length) setErr(error?.message || 'Not saved: no permission'); else await load();
   };
@@ -47,6 +47,9 @@ const DutyQr: React.FC = () => {
               <select className="block border rounded p-1 mt-1" value={a.duty_verify || 'ANY'} onChange={e => save(a.id, { duty_verify: e.target.value })}>
                 {MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={!!a.tour_start_qr} onChange={e => save(a.id, { tour_start_qr: e.target.checked })} /> Tour: rep must scan the QR of the first shop to start and the last shop to end
             </label>
             <div className="flex gap-2">
               {a.qr_token && <button className="px-3 py-1 rounded bg-slate-900 text-white text-sm" onClick={() => print(a)}>Print</button>}
