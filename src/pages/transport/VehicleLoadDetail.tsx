@@ -4,6 +4,7 @@ import { ArrowLeft, Printer, CheckCircle2, AlertCircle, Ban, Undo2, Pencil, Plus
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/auth';
 import { printHtml, esc, fmt, qty } from '../../lib/printHtml';
+import LoadRecoveries from './LoadRecoveries';
 
 interface RItem { product_id: string; name: string | null; loaded: number; sold: number; returned: number; damaged: number; expected_balance: number; variance: number }
 interface Report {
@@ -219,6 +220,8 @@ const VehicleLoadDetail: React.FC = () => {
           {open && <button disabled={busy} onClick={unload} className="flex-1 h-12 rounded-xl bg-emerald-600 text-white font-bold disabled:opacity-60">Complete unloading</button>}
         </div>
       </div>
+
+      {!open && L.status === 'UNLOADED' && <LoadRecoveries loadId={L.id} items={r.items} varianceCash={r.variance.cash} varianceCheque={r.variance.cheque} driver={L.driver_name} helper={L.helper_name} canEdit={isAdmin} />}
 
       {edit && (
         <div className="fixed inset-0 bg-black/40 flex items-end md:items-center justify-center md:p-4 z-50">
