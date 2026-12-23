@@ -31,6 +31,7 @@ import DutyQr from './pages/duty/DutyQr';
 import Divisions from './pages/admin/Divisions';
 import CompanyOrders from './pages/orders/CompanyOrders';
 import LoadingSheet from './pages/transport/LoadingSheet';
+import ReportCentre from './pages/reports/ReportCentre';
 import DaySummary from './pages/transport/DaySummary';
 import ProductUnits from './pages/admin/ProductUnits';
 import VehicleLoads from './pages/transport/VehicleLoads';
@@ -161,6 +162,7 @@ function App() {
           <Route path="duty-review"    element={<DutyReview />} />
           <Route path="product-units"  element={<ProductUnits />} />
           <Route path="loading-sheet"  element={<LoadingSheet />} />
+          <Route path="report-centre" element={<ReportCentre />} />
           <Route path="day-summary" element={<DaySummary />} />
           <Route path="divisions"      element={<Divisions />} />
           <Route path="duty-qr"        element={<DutyQr />} />
