@@ -3,11 +3,11 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 // Sends queued SMS through the gateway set in SMS Settings. The request body is ignored.
 Deno.serve(async () => {
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const { data: s } = await db.from('sms_settings').select('*').single();
-  if (!s?.enabled) return new Response('off');
   const since = new Date(Date.now() - 3600000).toISOString();
   const { data: rows } = await db.from('sms_queue').update({ sent_at: new Date().toISOString() }).is('sent_at', null).gte('created_at', since).select();
   for (const m of rows ?? []) {
+    const { data: s } = await db.from('company_sms').select('*').eq('company_id', m.company_id).maybeSingle();
+    if (!s?.enabled) continue;
     const values: Record<string, string> = { key: s.api_key, sender: s.sender, phone: m.phone, message: m.message };
     const [base, query = ''] = s.url.split('?');
     const params = new URLSearchParams(query);
