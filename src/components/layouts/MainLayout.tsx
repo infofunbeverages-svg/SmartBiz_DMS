@@ -99,6 +99,7 @@ const MainLayout: React.FC = () => {
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER] },
         { to: '/duty-review', icon: <ClipboardList size={20} />, label: 'Duty Review', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/product-units', icon: <Receipt size={20} />, label: 'Product Units', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
+        { to: '/day-summary', icon: <Truck size={20} />, label: 'Day Summary', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK] },
         { to: '/loading-sheet', icon: <Truck size={20} />, label: 'Loading Sheet', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK] },
         { to: '/divisions', icon: <Users size={20} />, label: 'Divisions', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
         { to: '/duty-qr', icon: <Smartphone size={20} />, label: 'Duty QR', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
@@ -201,7 +202,7 @@ const MainLayout: React.FC = () => {
   // Menu is grouped by purpose: Inventory, Sales, Rep, Agency, Financial, Administration
   const GROUPING: [string, string[]][] = [
     ['General', ['/dashboard']],
-    ['Inventory', ['/inventory', '/admin/master-inventory', '/product-units', '/grn', '/agency-stock', '/vehicle-loads', '/loading-sheet', '/assets']],
+    ['Inventory', ['/inventory', '/admin/master-inventory', '/product-units', '/grn', '/agency-stock', '/vehicle-loads', '/loading-sheet', '/day-summary', '/assets']],
     ['Sales', ['/sales', '/sales-reports', '/targets', '/sfa', '/orders', '/bookings', '/special-orders', '/billing', '/deliveries', '/returns', '/return-requests', '/complaints', '/shops', '/shop-approvals', '/shop-qr', '/routes', '/route-plans', '/transport']],
     ['Rep', ['/duty', '/duty-review', '/duty-qr', '/visits', '/rep-itinerary', '/rep-expenses', '/sfa/route-request', '/leave']],
     ['Agency', ['/agencies', '/admin/agencies', '/app-devices', '/users']],
@@ -334,7 +335,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 52 · Dec 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 53 · Dec 2026')}</span></p>
           </div>
         </footer>
       </div>

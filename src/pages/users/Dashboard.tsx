@@ -28,13 +28,13 @@ const UsersDashboard: React.FC = () => {
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [mode, setMode] = useState<'add' | 'edit' | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
-  const [f, setF] = useState({ company_id: '', role: UserRole.SALES_REP as string, agency_id: '', full_name: '', email: '', password: '', phone: '', status: 'ACTIVE' });
+  const [f, setF] = useState({ company_id: '', role: UserRole.SALES_REP as string, agency_id: '', full_name: '', email: '', password: '', phone: '', status: 'ACTIVE', rep_type: 'BOOKING' });
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     const [u, a, c] = await Promise.all([
-      supabase.from('profiles').select('id, full_name, email, phone, role, agency_id, company_id, status').order('created_at', { ascending: false }),
+      supabase.from('profiles').select('id, full_name, email, phone, role, agency_id, company_id, status, rep_type').order('created_at', { ascending: false }),
       supabase.from('agencies').select('id, name, company_id').order('name'),
       isSuper ? supabase.from('companies').select('id, name').order('name') : Promise.resolve({ data: [] as any[] }),
     ]);
@@ -51,8 +51,8 @@ const UsersDashboard: React.FC = () => {
   const companyForForm = isSuper ? f.company_id : (user?.companyId || '');
   const agencyOptions = agencies.filter(a => !companyForForm || a.company_id === companyForForm);
 
-  const openAdd = () => { setMode('add'); setEditId(null); setMsg(null); setF({ company_id: '', role: UserRole.SALES_REP, agency_id: user?.agencyId || (agencies.length === 1 ? agencies[0].id : ''), full_name: '', email: '', password: '', phone: '', status: 'ACTIVE' }); };
-  const openEdit = (u: Profile) => { setMode('edit'); setEditId(u.id); setMsg(null); setF({ company_id: u.company_id || '', role: u.role, agency_id: u.agency_id || '', full_name: u.full_name || '', email: u.email || '', password: '', phone: u.phone || '', status: (u.status || 'ACTIVE').toUpperCase() }); };
+  const openAdd = () => { setMode('add'); setEditId(null); setMsg(null); setF({ rep_type: 'BOOKING',  company_id: '', role: UserRole.SALES_REP, agency_id: user?.agencyId || (agencies.length === 1 ? agencies[0].id : ''), full_name: '', email: '', password: '', phone: '', status: 'ACTIVE' }); };
+  const openEdit = (u: Profile) => { setMode('edit'); setEditId(u.id); setMsg(null); setF({ rep_type: (u as any).rep_type || 'BOOKING', company_id: u.company_id || '', role: u.role, agency_id: u.agency_id || '', full_name: u.full_name || '', email: u.email || '', password: '', phone: u.phone || '', status: (u.status || 'ACTIVE').toUpperCase() }); };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +66,7 @@ const UsersDashboard: React.FC = () => {
       if (err) return setMsg({ type: 'err', text: err });
       setMode(null); setMsg({ type: 'ok', text: 'User created. Share the username and password with them.' }); load();
     } else if (editId) {
-      const { error } = await supabase.from('profiles').update({ full_name: f.full_name.trim(), phone: f.phone || null, role: f.role, agency_id: NEEDS_AGENCY.includes(f.role) ? f.agency_id : null, status: f.status }).eq('id', editId);
+      const { error } = await supabase.from('profiles').update({ full_name: f.full_name.trim(), phone: f.phone || null, role: f.role, agency_id: NEEDS_AGENCY.includes(f.role) ? f.agency_id : null, status: f.status, rep_type: f.rep_type }).eq('id', editId);
       setBusy(false);
       if (error) return setMsg({ type: 'err', text: error.message });
       setMode(null); setMsg({ type: 'ok', text: 'User updated.' }); load();
@@ -135,6 +135,12 @@ const UsersDashboard: React.FC = () => {
                     <option value="">-- Select agency --</option>{agencyOptions.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
                   {agencyOptions.length === 0 && <p className="text-xs text-amber-700 mt-1">No agencies yet. Create one in Agencies first.</p>}</div>
+              )}
+              {mode === 'edit' && f.role === UserRole.SALES_REP && (
+                <div><label className={labelCls}>Rep type</label>
+                  <select className={inputCls} value={f.rep_type} onChange={e => setF({ ...f, rep_type: e.target.value })}>
+                    <option value="BOOKING">Booking rep (delivers later)</option><option value="ON_DELIVERY">On-delivery rep (bills from lorry)</option>
+                  </select></div>
               )}
               <div><label className={labelCls}>Full name *</label><input required className={inputCls} value={f.full_name} onChange={e => setF({ ...f, full_name: e.target.value })} /></div>
               {mode === 'add' && (<>

@@ -15,6 +15,17 @@ const LoadingSheet: React.FC = () => {
   const [agencyId, setAgencyId] = useState(user?.agencyId || '');
   const [date, setDate] = useState(today);
   const [data, setData] = useState<any>(null);
+  const [way, setWay] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    setWay({});
+    if (!agencyId) return;
+    supabase.from('company_orders').select('company_order_items(product_id, qty_dispatched)').eq('agency_id', agencyId).eq('status', 'IN_TRANSIT').then(({ data: o }) => {
+      const m: Record<string, number> = {};
+      (o || []).forEach((x: any) => x.company_order_items.forEach((i: any) => { m[i.product_id] = (m[i.product_id] || 0) + num(i.qty_dispatched); }));
+      setWay(m);
+    });
+  }, [agencyId]);
   const [toDate, setToDate] = useState(addDay(today));
   const [reason, setReason] = useState('Not on the lorry');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -38,8 +49,8 @@ const LoadingSheet: React.FC = () => {
   const short = (r: any) => Math.max(need(r) - num(r.loaded), 0);
   const shortRows = rows.filter(r => short(r) > 0);
   const agencyName = agencies.find(a => a.id === agencyId)?.name || '';
-  const HEAD = ['Product', 'Code', 'Sale qty', 'Free', 'Sample', 'Total to load', 'Loaded', 'Shortage'];
-  const line = (r: any) => [r.name, r.code || '', num(r.need), num(r.free) || '', num(r.sample) || '', need(r), num(r.loaded), short(r) || ''];
+  const HEAD = ['Product', 'Code', 'Sale qty', 'Free', 'Sample', 'Total to load', 'Loaded', 'Shortage', 'GRN on the way'];
+  const line = (r: any) => [r.name, r.code || '', num(r.need), num(r.free) || '', num(r.sample) || '', need(r), num(r.loaded), short(r) || '', way[r.product_id] || ''];
 
   const defer = async () => {
     if (!window.confirm(`Move ${shortRows.length} short item(s) to new bookings for ${toDate}?`)) return;
@@ -80,7 +91,7 @@ const LoadingSheet: React.FC = () => {
           <thead><tr>{HEAD.map(h => <th key={h} className="p-2 text-left">{h}</th>)}</tr></thead>
           <tbody>
             {rows.map(r => <tr key={r.product_id} className={`border-t ${short(r) ? 'bg-red-50' : ''}`}>{line(r).map((c, i) => <td key={i} className="p-2">{c}</td>)}</tr>)}
-            {!rows.length && <tr><td className="p-4 text-slate-500" colSpan={8}>No open bookings for this date.</td></tr>}
+            {!rows.length && <tr><td className="p-4 text-slate-500" colSpan={9}>No open bookings for this date.</td></tr>}
           </tbody>
         </table>
       </div>
