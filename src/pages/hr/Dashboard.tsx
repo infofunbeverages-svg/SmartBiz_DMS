@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../../lib/supabase';
-import Attendance from './Attendance';
 
 const COLS: [string, string][] = [['basic', 'Basic'], ['allowance', 'Allowance'], ['lunch', 'Lunch'], ['expenses', 'Expenses'], ['recovery', 'Shortage (-)'], ['epf8', 'EPF 8% (-)'], ['net', 'Net salary'], ['epf12', 'EPF 12%'], ['etf3', 'ETF 3%']];
 const money = (v: unknown) => (Number(v) || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -18,7 +17,6 @@ const HRDashboard: React.FC = () => {
   const [recs, setRecs] = useState<any[]>([]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<'pay' | 'att'>('pay');
 
   useEffect(() => {
     Promise.all([supabase.from('companies').select('id, name').order('name'), supabase.rpc('get_my_company_id')]).then(([c, mine]) => {
@@ -49,10 +47,7 @@ const HRDashboard: React.FC = () => {
   };
 
   const importStaff = () => run(async () => {
-    const ag = await supabase.from('agencies').select('id').eq('company_id', co);
-    if (ag.error) return { error: ag.error };
-    const ids = ag.data.map(a => a.id).join(',');
-    const { data, error } = await supabase.from('profiles').select('id, full_name, role').or(ids ? `company_id.eq.${co},and(company_id.is.null,agency_id.in.(${ids}))` : `company_id.eq.${co}`).neq('role', 'SUPER_ADMIN');
+    const { data, error } = await supabase.from('profiles').select('id, full_name, role').eq('company_id', co).neq('role', 'SUPER_ADMIN');
     if (error) return { error };
     const have = new Set(emps.flatMap(e => [e.profile_id, e.name.trim().toLowerCase()]));
     const add: any[] = [];
@@ -95,15 +90,13 @@ const HRDashboard: React.FC = () => {
   return (
     <div className="p-4 space-y-4">
       <div className="flex flex-wrap gap-2 items-center">
-        <h1 className="text-xl font-bold">Human Resources</h1>
-        <div className="flex gap-1 mr-auto">{([['pay', 'Payroll'], ['att', 'Leave & attendance']] as const).map(([k, l]) => <button key={k} className={`${btn} ${tab === k ? 'font-bold border-blue-700' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
+        <h1 className="text-xl font-bold mr-auto">Payroll</h1>
         {cos.length > 1 && <select className={box} value={co} onChange={e => setCo(e.target.value)}>{cos.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
         <input type="month" className={box} value={month} onChange={e => setMonth(e.target.value)} />
-        {tab === 'pay' && <button className={btn} disabled={!rows.length} onClick={excel}>Excel</button>}
-        {tab === 'pay' && <button className={btn} disabled={!rows.length} onClick={print}>Print</button>}
-        {tab === 'pay' && <button className={btn} disabled={busy || !rows.length} onClick={() => window.confirm(final ? `Reopen ${month}?` : `Finalise ${month}? Shortages will be marked deducted.`) && run(() => supabase.rpc('set_payroll', { p_company: co, p_month: month, p_final: !final }))}>{final ? 'Reopen month' : 'Finalise month'}</button>}
+        <button className={btn} disabled={!rows.length} onClick={excel}>Excel</button>
+        <button className={btn} disabled={!rows.length} onClick={print}>Print</button>
+        <button className={btn} disabled={busy || !rows.length} onClick={() => window.confirm(final ? `Reopen ${month}?` : `Finalise ${month}? Shortages will be marked deducted.`) && run(() => supabase.rpc('set_payroll', { p_company: co, p_month: month, p_final: !final }))}>{final ? 'Reopen month' : 'Finalise month'}</button>
       </div>
-      {tab === 'att' ? <Attendance co={co} coName={coName} month={month} /> : <>
       {err && <p className="text-red-600">{err}</p>}
 
       <div className="overflow-x-auto bg-white border rounded">
@@ -137,7 +130,6 @@ const HRDashboard: React.FC = () => {
           </tr>)}</tbody>
         </table>
       </div>
-      </>}
     </div>
   );
 };
