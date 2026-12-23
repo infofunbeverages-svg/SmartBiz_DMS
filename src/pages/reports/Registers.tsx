@@ -19,6 +19,13 @@ const Registers: React.FC = () => {
   const [f, setF] = useState<Record<string, string>>({});
   const [err, setErr] = useState('');
   const t = TABS[tab];
+  const [auto, setAuto] = useState(false);
+  useEffect(() => { if (co) supabase.from('companies').select('schemes_auto').eq('id', co).maybeSingle().then(({ data }) => setAuto(!!data?.schemes_auto)); }, [co]);
+  const toggleAuto = async (v: boolean) => {
+    if (v && !window.confirm('Apply schemes to all new bills of this company?')) return;
+    const { error } = await supabase.from('companies').update({ schemes_auto: v }).eq('id', co);
+    setErr(error?.message || ''); if (!error) setAuto(v);
+  };
 
   useEffect(() => {
     supabase.rpc('get_my_company_id').then(({ data }) => setCo(data || ''));
@@ -45,6 +52,7 @@ const Registers: React.FC = () => {
       </div>
       {err && <p className="text-red-600">{err}</p>}
       {t ? <>
+        {tab === 'scheme' && <label className="flex gap-2 text-sm"><input type="checkbox" checked={auto} onChange={e => toggleAuto(e.target.checked)} />Apply schemes to new bills automatically</label>}
         <div className="flex flex-wrap gap-2 items-end">
           {t.fields.filter(x => x[2] !== 'status').map(([k, l, type]) => <label key={k} className="text-xs">{l}<br />
             {type === 'product'
