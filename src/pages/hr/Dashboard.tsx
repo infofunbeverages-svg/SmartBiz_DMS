@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 import { supabase } from '../../lib/supabase';
 import Attendance from './Attendance';
 
-const COLS: [string, string][] = [['basic', 'Basic'], ['allowance', 'Allowance'], ['lunch', 'Lunch'], ['expenses', 'Expenses'], ['recovery', 'Shortage (-)'], ['epf8', 'EPF 8% (-)'], ['net', 'Net salary'], ['epf12', 'EPF 12%'], ['etf3', 'ETF 3%']];
+const COLS: [string, string][] = [['basic', 'Basic'], ['nopay', 'No pay (-)'], ['allowance', 'Allowance'], ['lunch', 'Lunch'], ['expenses', 'Expenses'], ['recovery', 'Shortage (-)'], ['epf8', 'EPF 8% (-)'], ['net', 'Net salary'], ['epf12', 'EPF 12%'], ['etf3', 'ETF 3%']];
 const money = (v: unknown) => (Number(v) || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const box = 'border rounded px-2 py-1';

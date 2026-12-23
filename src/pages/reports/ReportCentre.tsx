@@ -55,8 +55,8 @@ const ReportCentre: React.FC = () => {
     const w = window.open('', '_blank');
     if (!w) return;
     const tr = (r: any[], t = 'td') => `<tr>${r.map(v => `<${t}>${String(v ?? '').startsWith('https://') ? `<a href="${esc(v)}">Map</a>` : esc(v)}</${t}>`).join('')}</tr>`;
-    w.document.write(`<style>body{font:11px sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4px}</style><h2 style="margin:0">${esc(company.name)}</h2><div>${esc([company.address, company.phone, company.email].filter(Boolean).join(' | '))}</div><div>${esc(company.report_header)}</div><h3>${esc(title)}</h3><table>${tr(head, 'th')}${rows.map(r => tr(r)).join('')}</table><p>${esc(company.report_footer)}</p>`);
-    w.document.close(); w.print();
+    w.document.write(`<style>body{font:11px sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4px}@page{size:A4 ${company.report_orientation === 'landscape' ? 'landscape' : 'portrait'}}</style>${company.logo_url ? `<img src="${esc(company.logo_url)}" style="height:60px;float:right">` : ''}<h2 style="margin:0">${esc(company.name)}</h2><div>${esc([company.address, company.phone, company.email].filter(Boolean).join(' | '))}</div><div>${esc(company.report_header)}</div><h3>${esc(title)}</h3><table>${tr(head, 'th')}${rows.map(r => tr(r)).join('')}</table><p>${esc(company.report_footer)}</p><div style="display:flex;justify-content:space-between;margin-top:50px">${String(company.report_sign || '').split(',').filter(x => x.trim()).map(x => `<div style="border-top:1px solid #000;padding:4px 20px">${esc(x.trim())}</div>`).join('')}</div>`);
+    w.document.close(); w.onload = () => w.print();
   };
 
   return (
@@ -73,7 +73,11 @@ const ReportCentre: React.FC = () => {
       </div>
       {admin && current && <label className="flex gap-2 text-sm"><input type="checkbox" checked={current.app_on} onChange={e => toggle(e.target.checked)} />Show “{current.title}” in the rep app</label>}
       {admin && <div className="flex flex-wrap gap-2" key={co + cos.length}>
-        {[['report_header', 'Print header line'], ['report_footer', 'Print footer line']].map(([k, l]) => <input key={k} className={`${box} flex-1 min-w-[200px]`} placeholder={l} defaultValue={company[k] || ''} onBlur={e => saveText(k, e.target.value)} />)}
+        {[['report_header', 'Print header line'], ['report_footer', 'Print footer line'], ['report_sign', 'Signature lines (comma separated)']].map(([k, l]) => <input key={k} className={`${box} flex-1 min-w-[200px]`} placeholder={l} defaultValue={company[k] || ''} onBlur={e => saveText(k, e.target.value)} />)}
+      </div>}
+      {admin && <div className="flex flex-wrap gap-2 text-sm items-center">
+        <select className={box} value={company.report_orientation || 'portrait'} onChange={e => saveText('report_orientation', e.target.value)}><option value="portrait">Print portrait</option><option value="landscape">Print landscape</option></select>
+        <label>No pay: basic ÷ <select className={box} value={company.nopay_divisor || 30} onChange={async e => { const v = Number(e.target.value); const { error } = await supabase.from('companies').update({ nopay_divisor: v }).eq('id', co); if (error) setErr(error.message); else setCos(cos.map(c => c.id === co ? { ...c, nopay_divisor: v } : c)); }}><option value={30}>30</option><option value={26}>26</option><option value={25}>25</option></select></label>
       </div>}
       {err && <p className="text-red-600">{err}</p>}
       {data.length > 0 && <div className="overflow-x-auto bg-white border rounded">
