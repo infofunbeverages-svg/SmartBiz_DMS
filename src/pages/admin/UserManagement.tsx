@@ -29,7 +29,7 @@ const ROLES: [string, string, boolean][] = [
   ['SALES_REP', 'Sales Rep', true], ['AGENCY_CLERK', 'Agency Clerk', true], ['AGENCY_OWNER', 'Agency Owner', true],
   ['CASH_COLLECTOR', 'Cash Collector', true], ['AREA_SALES_MANAGER', 'Area Sales Manager', false],
   ['REGIONAL_MANAGER', 'Regional Manager', false], ['SALES_MANAGER', 'Sales Manager', false],
-  ['SALES_ADMIN', 'Sales Admin', false], ['ACCOUNTANT', 'Accountant', false], ['ADMIN', 'Admin', false], ['SUPER_ADMIN', 'Super Admin', false],
+  ['SALES_ADMIN', 'Sales Admin', false], ['ACCOUNTANT', 'Accountant', false], ['ADMIN', 'Company Super Admin', false], ['SUPER_ADMIN', 'Owner (Main Super Admin)', false],
 ];  // third value = must be linked to an agency
 
 const UserManagement: React.FC = () => {
@@ -424,7 +424,7 @@ const UserManagement: React.FC = () => {
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                   required
                 >
-                  {ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  {ROLES.filter(r => r[0] !== 'SUPER_ADMIN' || me?.role === 'SUPER_ADMIN').map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </div>
 

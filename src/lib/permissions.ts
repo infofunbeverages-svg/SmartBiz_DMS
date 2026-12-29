@@ -137,8 +137,8 @@ export function resolveUserScope(user: User | null): {
 /** Role ekata display label eka */
 export function getRoleLabel(role: UserRole): string {
   const labels: Record<UserRole, string> = {
-    [UserRole.SUPER_ADMIN]:        'Super Admin',
-    [UserRole.ADMIN]:              'Admin',
+    [UserRole.SUPER_ADMIN]:        'Owner (Main Super Admin)',
+    [UserRole.ADMIN]:              'Company Super Admin',
     [UserRole.SALES_ADMIN]:        'Sales Admin',
     [UserRole.SALES_MANAGER]:      'Sales Manager',
     [UserRole.AREA_SALES_MANAGER]: 'Area Sales Manager',

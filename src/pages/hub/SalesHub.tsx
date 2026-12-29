@@ -4,7 +4,9 @@ import Deliveries from '../billing/Deliveries';
 import Billing from '../billing/Billing';
 import DaySummary from '../transport/DaySummary';
 
-const TABS: [string, React.ComponentType][] = [['Bookings', BookingDashboard], ['Deliver', Deliveries], ['Bills', Billing], ['Day summary', DaySummary]];
+import LoadingSheet from '../transport/LoadingSheet';
+
+const TABS: [string, React.ComponentType][] = [['Bookings', BookingDashboard], ['Loading sheet', LoadingSheet], ['Deliver', Deliveries], ['Bills', Billing], ['Day summary', DaySummary]];
 
 const SalesHub: React.FC = () => {
   const [tab, setTab] = useState(0);

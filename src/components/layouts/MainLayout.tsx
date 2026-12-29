@@ -102,7 +102,7 @@ const MainLayout: React.FC = () => {
           roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_MANAGER] },
         { to: '/duty-review', icon: <ClipboardList size={20} />, label: 'Duty Review', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER] },
         { to: '/product-units', icon: <Receipt size={20} />, label: 'Product Units', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
-        { to: '/report-centre', icon: <Truck size={20} />, label: 'Report Centre', roles: Object.values(UserRole).filter(r => r !== UserRole.SALES_REP) },
+        { to: '/report-centre', icon: <Truck size={20} />, label: 'Reports', roles: Object.values(UserRole).filter(r => r !== UserRole.SALES_REP) },
         { to: '/bms-sync', icon: <Truck size={20} />, label: 'BMS Integration', roles: [UserRole.SUPER_ADMIN] },
         { to: '/sms-settings', icon: <Truck size={20} />, label: 'SMS & Notifications', roles: [UserRole.SUPER_ADMIN] },
         { to: '/registers', icon: <Truck size={20} />, label: 'PO, Expiry, Schemes, GPS', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
@@ -198,7 +198,7 @@ const MainLayout: React.FC = () => {
     items: [
       { to: '/admin',                 icon: <Shield size={20} />,     label: 'Control Panel',    roles: SUPER },
       { to: '/admin/companies',       icon: <Building size={20} />,   label: 'Companies',        roles: SUPER },
-      { to: '/admin/admins',          icon: <UserCog size={20} />,    label: 'Company Admins',   roles: SUPER },
+      { to: '/admin/admins',          icon: <UserCog size={20} />,    label: 'Company Super Admins',   roles: SUPER },
       { to: '/admin/users',           icon: <User size={20} />,       label: 'User Management',  roles: SUPER },
       { to: '/admin/subscriptions',   icon: <CreditCard size={20} />, label: 'Subscriptions',    roles: SUPER },
       { to: '/admin/agencies',        icon: <Store size={20} />,      label: 'Agency Block / Unblock', roles: SUPER },
@@ -263,7 +263,7 @@ const MainLayout: React.FC = () => {
             <nav className="px-2 space-y-6">
               {visibleGroups.map((group, gi) => {
                 const filtered = group.items.filter(item => hasPermission(item.roles) && !hiddenMenu.includes(item.to)
-                  && !(user?.role !== UserRole.SALES_REP && ['/bookings', '/deliveries', '/billing', '/day-summary'].includes(item.to)));
+                  && !(user?.role !== UserRole.SALES_REP && ['/bookings', '/deliveries', '/billing', '/day-summary', '/loading-sheet', '/sfa', '/sales', '/sales-reports', '/reports'].includes(item.to)));
                 if (!filtered.length) return null;
                 return (
                   <div key={gi}>
@@ -344,7 +344,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 62 · Dec 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 64 · Dec 2026')}</span></p>
           </div>
         </footer>
       </div>

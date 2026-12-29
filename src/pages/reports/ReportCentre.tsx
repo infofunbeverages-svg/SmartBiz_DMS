@@ -16,6 +16,9 @@ const ReportCentre: React.FC = () => {
   const [data, setData] = useState<any[][]>([]);
   const [admin, setAdmin] = useState(false);
   const [err, setErr] = useState('');
+  const [reps, setReps] = useState<any[]>([]);
+  const [rep, setRep] = useState('');
+  useEffect(() => { setRep(''); if (co) supabase.from('profiles').select('id, full_name').eq('role', 'SALES_REP').eq('company_id', co).order('full_name').then(({ data }) => setReps(data || [])); }, [co]);
 
   useEffect(() => {
     Promise.all([supabase.from('companies').select('*').order('name'), supabase.rpc('get_my_company_id'), supabase.rpc('get_my_role')]).then(([c, mine, role]) => {
@@ -25,10 +28,10 @@ const ReportCentre: React.FC = () => {
   }, []);
   const loadList = useCallback(() => { if (co) supabase.rpc('report_list', { p_company: co }).then(({ data, error }) => { setList(data || []); if (error) setErr(error.message); }); }, [co]);
   useEffect(loadList, [loadList]);
-  useEffect(() => { setData([]); }, [co, key, from, to]);
+  useEffect(() => { setData([]); }, [co, key, from, to, rep]);
 
   const show = async () => {
-    const r = await supabase.rpc('run_report', { p_key: key, p_from: from, p_to: to, p_company: co });
+    const r = await supabase.rpc('run_report', { p_key: key, p_from: from, p_to: to, p_company: co, ...(rep ? { p_rep: rep } : {}) });
     setErr(r.error?.message || ''); setData((r.data as any[][]) || []);
   };
   const company = cos.find(c => c.id === co) || {};
@@ -61,10 +64,11 @@ const ReportCentre: React.FC = () => {
 
   return (
     <div className="p-4 space-y-3">
-      <h1 className="text-xl font-bold">Report Centre</h1>
+      <h1 className="text-xl font-bold">Reports</h1>
       <div className="flex flex-wrap gap-2 items-center">
         {cos.length > 1 && <select className={box} value={co} onChange={e => setCo(e.target.value)}>{cos.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
         <select className={box} value={key} onChange={e => setKey(e.target.value)}>{list.map(r => <option key={r.key} value={r.key}>{r.title}</option>)}</select>
+        <select className={box} value={rep} onChange={e => setRep(e.target.value)}><option value="">All reps + direct</option>{reps.map(r => <option key={r.id} value={r.id}>{r.full_name}</option>)}</select>
         <input type="date" className={box} value={from} onChange={e => setFrom(e.target.value)} />
         <input type="date" className={box} value={to} onChange={e => setTo(e.target.value)} />
         <button className={box} onClick={show}>Show</button>
