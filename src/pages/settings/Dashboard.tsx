@@ -1,3 +1,4 @@
+import RoleMenu from './RoleMenu';
 import React from 'react';
 import CompanyVatSettings from './CompanyVatSettings';
 import CompanyProfileSettings from './CompanyProfileSettings';
@@ -29,7 +30,7 @@ const SettingsDashboard: React.FC = () => {
 
       <section className="bg-white rounded-xl shadow-sm border p-5">
         <h2 className="font-semibold text-gray-800 mb-1">{t('Role Permissions')}</h2>
-        <p className="text-sm text-gray-500">{t('Menu/feature toggles per role are coming soon.')}</p>
+        {(u?.role === 'SUPER_ADMIN' || u?.role === 'ADMIN') ? <RoleMenu companyId={u?.companyId} isSuper={u?.role === 'SUPER_ADMIN'} /> : <p className="text-sm text-gray-500">{t('Ask your company admin.')}</p>}
       </section>
 
       <section className="bg-white rounded-xl shadow-sm border p-5">

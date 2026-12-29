@@ -35,6 +35,7 @@ import ReportCentre from './pages/reports/ReportCentre';
 import Registers from './pages/reports/Registers';
 import SmsSettings from './pages/admin/SmsSettings';
 import BmsSync from './pages/admin/BmsSync';
+import SalesHub from './pages/hub/SalesHub';
 import DaySummary from './pages/transport/DaySummary';
 import ProductUnits from './pages/admin/ProductUnits';
 import VehicleLoads from './pages/transport/VehicleLoads';
@@ -169,6 +170,7 @@ function App() {
           <Route path="registers" element={<Registers />} />
           <Route path="sms-settings" element={<SmsSettings />} />
           <Route path="bms-sync" element={<BmsSync />} />
+          <Route path="sales-hub/*" element={<SalesHub />} />
           <Route path="day-summary" element={<DaySummary />} />
           <Route path="divisions"      element={<Divisions />} />
           <Route path="duty-qr"        element={<DutyQr />} />

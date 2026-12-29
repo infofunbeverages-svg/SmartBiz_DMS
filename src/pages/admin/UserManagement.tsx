@@ -49,6 +49,7 @@ const UserManagement: React.FC = () => {
     role: 'SALES_REP',
     company_id: '',
     agency_id: '',
+    rep_type: 'BOOKING',
   });
 
   useEffect(() => {
@@ -99,6 +100,7 @@ const UserManagement: React.FC = () => {
         const { error: updateError } = await supabase
           .from('profiles')
           .update({
+            rep_type: formData.rep_type,
             full_name: formData.full_name,
             role: formData.role,
             company_id: formData.company_id || null,
@@ -126,7 +128,7 @@ const UserManagement: React.FC = () => {
       }
 
       // Reset form and reload
-      setFormData({ email: '', password: '', full_name: '', role: 'SALES_REP', company_id: me?.companyId || '', agency_id: '' });
+      setFormData({ email: '', password: '', full_name: '', role: 'SALES_REP', company_id: me?.companyId || '', agency_id: '', rep_type: 'BOOKING' });
       setEditingUser(null);
       setIsModalOpen(false);
       loadData();
@@ -145,6 +147,7 @@ const UserManagement: React.FC = () => {
       role: user.role,
       company_id: user.company_id || '',
       agency_id: user.agency_id || '',
+      rep_type: (user as any).rep_type || 'BOOKING',
     });
     setIsModalOpen(true);
   };
@@ -222,7 +225,7 @@ const UserManagement: React.FC = () => {
             icon={<Plus className="h-4 w-4" />}
             onClick={() => {
               setEditingUser(null);
-              setFormData({ email: '', password: '', full_name: '', role: 'SALES_REP', company_id: me?.companyId || '', agency_id: '' });
+              setFormData({ email: '', password: '', full_name: '', role: 'SALES_REP', company_id: me?.companyId || '', agency_id: '', rep_type: 'BOOKING' });
               setIsModalOpen(true);
             }}
           >
@@ -458,6 +461,16 @@ const UserManagement: React.FC = () => {
                   ))}
                 </select>
               </div>
+
+              {editingUser && formData.role === 'SALES_REP' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Rep type</label>
+                  <select className="w-full px-4 py-2 border border-gray-300 rounded-md" value={formData.rep_type} onChange={e => setFormData({ ...formData, rep_type: e.target.value })}>
+                    <option value="BOOKING">Booking rep (takes orders, delivered later)</option>
+                    <option value="ON_DELIVERY">On-delivery rep (bills from the lorry)</option>
+                  </select>
+                </div>
+              )}
 
               <div className="flex justify-end space-x-2 pt-4">
                 <Button

@@ -10,6 +10,7 @@ import {
   Search, TrendingUp, Wallet, ClipboardList, Eye, Shield, UserCog, ArrowLeftRight, PackagePlus, Smartphone,
 } from 'lucide-react';
 import { useAuthStore } from '../../lib/auth';
+import { supabase } from '../../lib/supabase';
 import SubscriptionGate from '../SubscriptionGate';
 import { UserRole } from '../../types/user';
 import { getRoleLabel, isViewOnly } from '../../lib/permissions';
@@ -55,6 +56,8 @@ const ALL_ROLES = Object.values(UserRole);
 const MainLayout: React.FC = () => {
   const { t } = useI18n();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [hiddenMenu, setHiddenMenu] = useState<string[]>([]);
+  React.useEffect(() => { supabase.rpc('my_hidden_menu').then(({ data }) => setHiddenMenu((data as any) || [])); }, []);
   const location  = useLocation();
   const navigate  = useNavigate();
     const { user, logout, hasPermission, profileDebug } = useAuthStore();
@@ -103,6 +106,7 @@ const MainLayout: React.FC = () => {
         { to: '/bms-sync', icon: <Truck size={20} />, label: 'BMS Integration', roles: [UserRole.SUPER_ADMIN] },
         { to: '/sms-settings', icon: <Truck size={20} />, label: 'SMS & Notifications', roles: [UserRole.SUPER_ADMIN] },
         { to: '/registers', icon: <Truck size={20} />, label: 'PO, Expiry, Schemes, GPS', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
+        { to: '/sales-hub', icon: <FileText size={20} />, label: 'Orders & Bills', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK, UserRole.SALES_REP, UserRole.SALES_MANAGER, UserRole.ACCOUNTANT] },
         { to: '/day-summary', icon: <Truck size={20} />, label: 'Day Summary', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK] },
         { to: '/loading-sheet', icon: <Truck size={20} />, label: 'Loading Sheet', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.AGENCY_OWNER, UserRole.AGENCY_CLERK] },
         { to: '/divisions', icon: <Users size={20} />, label: 'Divisions', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
@@ -207,7 +211,7 @@ const MainLayout: React.FC = () => {
   const GROUPING: [string, string[]][] = [
     ['General', ['/dashboard']],
     ['Inventory', ['/inventory', '/admin/master-inventory', '/product-units', '/grn', '/agency-stock', '/vehicle-loads', '/loading-sheet', '/day-summary', '/bms-sync', '/sms-settings', '/registers', '/report-centre', '/assets']],
-    ['Sales', ['/sales', '/sales-reports', '/targets', '/sfa', '/orders', '/bookings', '/special-orders', '/billing', '/deliveries', '/returns', '/return-requests', '/complaints', '/shops', '/shop-approvals', '/shop-qr', '/routes', '/route-plans', '/transport']],
+    ['Sales', ['/sales-hub', '/sales', '/sales-reports', '/targets', '/sfa', '/orders', '/bookings', '/special-orders', '/billing', '/deliveries', '/returns', '/return-requests', '/complaints', '/shops', '/shop-approvals', '/shop-qr', '/routes', '/route-plans', '/transport']],
     ['Rep', ['/duty', '/duty-review', '/duty-qr', '/visits', '/rep-itinerary', '/rep-expenses', '/sfa/route-request', '/leave']],
     ['Agency', ['/agencies', '/admin/agencies', '/app-devices', '/users']],
     ['Financial', ['/accounts', '/finance', '/collections', '/profit-loss', '/expense']],
@@ -258,7 +262,8 @@ const MainLayout: React.FC = () => {
             <style>{`.sidebar-scroll { scrollbar-width: thin; scrollbar-color: #4b5563 rgba(30,64,175,0.1); } .sidebar-scroll::-webkit-scrollbar { width: 6px; } .sidebar-scroll::-webkit-scrollbar-track { background: rgba(30,64,175,0.1); } .sidebar-scroll::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }`}</style>
             <nav className="px-2 space-y-6">
               {visibleGroups.map((group, gi) => {
-                const filtered = group.items.filter(item => hasPermission(item.roles));
+                const filtered = group.items.filter(item => hasPermission(item.roles) && !hiddenMenu.includes(item.to)
+                  && !(user?.role !== UserRole.SALES_REP && ['/bookings', '/deliveries', '/billing', '/day-summary'].includes(item.to)));
                 if (!filtered.length) return null;
                 return (
                   <div key={gi}>
@@ -339,7 +344,7 @@ const MainLayout: React.FC = () => {
 
         <footer className="bg-white border-t border-gray-200 py-4 px-4 sm:px-6 lg:px-8">
           <div className="text-center text-sm text-gray-500">
-            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 61 · Dec 2026')}</span></p>
+            <p>{t('All rights reserved Smartbiz DMS 2026')} <span className="mx-2 text-gray-300">|</span> <Link to="/terms" className="hover:text-blue-700">{t('Terms & conditions')}</Link> <span className="mx-2 text-gray-300">|</span> <Link to="/privacy" className="hover:text-blue-700">{t('Privacy Policy')}</Link> <span className="mx-2 text-gray-300">|</span> <span className="text-gray-400">{t('Build 62 · Dec 2026')}</span></p>
           </div>
         </footer>
       </div>
